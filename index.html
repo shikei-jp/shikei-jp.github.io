@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>詩景 ― いろは歌</title>
-<meta name="description" content="詩に、景色と音を。一編ずつ、その詩のための映像と音楽をコードで仕立てて上演します。第5回は「いろは歌」（作者不詳）。仮名四十七文字を一度ずつ、筆の速さで。春の桜、夏の月、秋の山、冬の星へとのぼり、また春へ。">
+<title>詩景 ― 高村光太郎「道程」</title>
+<meta name="description" content="詩に、景色と音を。一編ずつ、その詩のための映像と音楽をコードで仕立てて上演します。第6回は高村光太郎「道程」。二月の雪の野を真上から。歩く人のうしろに、足あとが道になっていく。字の現れる速さで。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="詩景 ― いろは歌">
-<meta property="og:description" content="詩に、景色と音を。一編ずつ、その詩のための映像と音楽をコードで仕立てて上演します。第5回は「いろは歌」（作者不詳）。仮名四十七文字を一度ずつ、筆の速さで。春の桜、夏の月、秋の山、冬の星へとのぼり、また春へ。">
+<meta property="og:title" content="詩景 ― 高村光太郎「道程」">
+<meta property="og:description" content="詩に、景色と音を。一編ずつ、その詩のための映像と音楽をコードで仕立てて上演します。第6回は高村光太郎「道程」。二月の雪の野を真上から。歩く人のうしろに、足あとが道になっていく。字の現れる速さで。">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://shikei-jp.github.io/">
-<meta property="og:image" content="https://shikei-jp.github.io/og_iroha.png">
+<meta property="og:image" content="https://shikei-jp.github.io/og_dotei.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -75,6 +75,8 @@ button.program:hover{border-color:var(--dim)}
 .title-card .ta{writing-mode:vertical-rl;font-family:var(--display);font-weight:500;font-size:calc(var(--u)*22);letter-spacing:.35em;margin:calc(var(--u)*70) 0 0;color:#fff0de;text-shadow:0 0 calc(var(--u)*12) rgba(30,10,30,.6)}
 .credit{position:absolute;left:8%;right:8%;bottom:22%;text-align:center;font-family:var(--display);font-size:calc(var(--u)*15);line-height:1.9;color:#cfd6dc;opacity:0;margin:0}
 .credit small{display:block;font-family:var(--ui);font-size:calc(var(--u)*11.5);color:#a3adba;letter-spacing:.06em}
+.credit.ink{color:#1e2421;text-shadow:0 0 calc(var(--u)*10) rgba(255,255,255,.9)}
+.credit.ink small{color:#56605b}
 .big-play{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;padding:12px 26px 12px 20px;border-radius:999px;border:1px solid rgba(255,240,225,.55);background:rgba(12,10,18,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.2em;cursor:pointer;white-space:nowrap}
 .big-play svg{width:14px;height:14px}
 .big-play[hidden]{display:none}
@@ -3249,9 +3251,661 @@ const ShuraScore = {
     scene: ShuraScene, score: ShuraScore
   };
 }
+/* ===================== 道程：本文と、読む速さの時間 ===================== */
+// 高村光太郎「道程」。詩集『道程』（抒情詩社、1914）の九行。国立国会図書館の 1915 年 2 月発行本 280〜281 ページで確かめた（note/dotei_sources.md）。
+// 旧字体だけ新字体に改めた（來・廣・氣）。読点は「ああ、」の一つだけ、句点はない。最後の行は二度。詩集では最後の一行だけが次のページの余白に置かれ、「（二月九日）」と日付がある。
+// ふりがなは、この上演で付けた。演出案は note/dotei_plan.md。
+const DT_TEXT = [
+  "僕の前に道はない",
+  "僕の後ろに道は出来る",
+  "ああ、自然よ",
+  "父よ",
+  "僕を<ruby>一人立ち<rt>ひとりだち</rt></ruby>にさせた<ruby>広大<rt>こうだい</rt></ruby>な父よ",
+  "僕から目を離さないで守る事をせよ",
+  "常に父の<ruby>気魄<rt>きはく</rt></ruby>を僕に<ruby>充<rt>み</rt></ruby>たせよ",
+  "この遠い<ruby>道程<rt>どうてい</rt></ruby>のため",
+  "この遠い<ruby>道程<rt>どうてい</rt></ruby>のため",
+  "（二月九日）"
+];
+const DT_KANJI = { "僕": 2, "前": 2, "道": 2, "後": 2, "出": 1, "来": 1, "自": 1, "然": 2, "父": 2, "目": 1, "離": 2, "守": 2, "事": 2, "常": 2, "遠": 2, "二": 1, "月": 2, "九": 2, "日": 2 };
+// 行の時間 [出はじめ, 出おわり]。一秒に五音前後。「父よ」と最後の行はゆっくり
+const DT_WIN = [[4.5, 7.6], [8.2, 11.6], [12.6, 15.0], [15.8, 17.0], [18.2, 22.8], [23.4, 28.0], [28.6, 32.6], [34.0, 37.2], [39.2, 43.2], [44.8, 45.8]];
+const DT_GROUP = [0, 0, 1, 1, 2, 2, 2, 3, 4, 4];   // 字の頁：二行・二行・三行・一行、最後の一行は余白の中に
+const DT_T = (() => {
+  const lines = [];
+  DT_TEXT.forEach((html, i) => {
+    const [a, b] = DT_WIN[i], units = verseUnits(html, DT_KANJI), pause = units.some(u => u.punct === "、") ? 0.9 : 0;
+    const tot = units.reduce((s, u) => s + u.mora, 0), m = (b - a - pause) / tot, times = []; let c = a;
+    units.forEach(u => { times.push(c); c += u.mora * m; if (u.punct === "、") c += pause; });
+    lines.push({ t: a, g: DT_GROUP[i], j: i, html, units, times, end: b, m, ind: i === 9 ? 5 : 0 });
+  });
+  const end = lines[lines.length - 1].end;
+  return { lines, end, dur: +(end + 12.0).toFixed(2) };   // 終わりの字を 4 秒は見せる
+})();
+const DT_END = DT_T.end, DT_DUR = DT_T.dur;
+
+/* ---- 歩く人・風・カメラ（絵と音で同じものを使う） ---- */
+// 単位はメートル。人は (0, 0) から上（y が減る向き）へ歩く。一歩 0.7 m
+const DT_STRIDE = 0.7, DT_STOP = 15.45;   // 止まる時：体が、着いた足の真上で止まるように合わせた
+const DT_VEL = t => {
+  let v = 1.22 * ss(4.8, 5.6, t);
+  v *= 1 - 0.45 * ss(12.5, 13.1, t) * (1 - ss(13.6, 14.4, t));          // 「ああ、」で歩みがゆるむ
+  v *= 1 - ss(DT_STOP, DT_STOP + 0.65, t) * (1 - ss(18.3, 19.1, t));    // 「父よ」：立ちどまる
+  v *= 1 + 0.3 * ss(28.4, 29.6, t);                                      // 「気魄を僕に充たせよ」：歩みが速くなる
+  return v;
+};
+const DT_SS = (() => { const dt = 0.01, n = 6000, a = new Float64Array(n + 2); let s = 0; for (let i = 0; i <= n + 1; i++) { a[i] = s; s += 0.5 * (DT_VEL(i * dt) + DT_VEL((i + 1) * dt)) * dt; } return a; })();
+const DT_S = t => { const x = clamp(t, 0, 60) * 100, i = Math.min(6000, Math.floor(x)); return lerp(DT_SS[i], DT_SS[i + 1], x - i); };
+const DT_PX = s => 0.8 * Math.sin(s / 9) + 0.45 * Math.sin(s / 3.7 + 1) - 0.45 * Math.sin(1);   // 道は少しだけ揺れる
+const DT_DX = s => 0.8 / 9 * Math.cos(s / 9) + 0.45 / 3.7 * Math.cos(s / 3.7 + 1);
+const DT_POS = s => [DT_PX(s), -s];
+const DT_HEAD = s => Math.atan2(DT_DX(s), 1);   // 向き（0 で真上）
+// 足を下ろすとき（体の進んだ道のり）。一歩目は、立っていた所からの小さな一歩
+const DT_PK = k => k < 0 ? 0 : k === 0 ? 0.2 : DT_STRIDE * k + 0.05;
+const DT_SIDE = k => (((k % 2) + 2) % 2 === 0 ? -1 : 1);   // -1 左足、+1 右足
+// 足あと k の位置と向き。k = -2, -1 は、はじめに立っていた所（左・右）
+const DT_FP = k => { const s = k < 0 ? 0 : k * DT_STRIDE + 0.35, [x, y] = DT_POS(s), a = DT_HEAD(s), sd = DT_SIDE(k), w = k < 0 ? 0.13 : 0.12; return [x + Math.cos(a) * sd * w, y + Math.sin(a) * sd * w, a, sd]; };
+// 足あと k が付く時刻（足音もここで鳴る）
+const DT_STEPS = (() => { const out = []; let k = 0; for (let i = 0; i <= 6000; i++) { while (DT_SS[i] >= DT_PK(k)) { out.push(i / 100); k++; } } return out; })();
+// 風の強さ（0〜1）：はじめは粉雪が流れ、「自然よ」で弱まり、「父よ」で止み、また少し吹く
+const DT_WK = t => clamp(1 - 0.65 * ss(13, 16, t) - 0.3 * ss(15.5, 17, t) + 0.35 * ss(18.5, 21, t) + 0.25 * ss(28.6, 31, t) - 0.3 * ss(37, 43, t), 0.02, 1);
+const DT_WXT = (() => { const a = new Float64Array(6002); let x = 0; for (let i = 0; i <= 6001; i++) { a[i] = x; x += (0.5 + 2.4 * DT_WK(i / 100)) * 0.01; } return a; })();
+const DT_WX = t => { const x = clamp(t, 0, 60) * 100, i = Math.min(6000, Math.floor(x)); return lerp(DT_WXT[i], DT_WXT[i + 1], x - i); };   // 風に運ばれた道のり（m）
+// カメラの高さ（1 m が何画素か）。はじめは人のすぐ上。二行目で引いて足あとを見せ、「広大な父よ」で上がり、最後の二行で遠く引く
+const DT_Z = t => {
+  const L = Math.log; let z = L(120) + (L(112) - L(120)) * ss(0, 4.6, t);
+  z += (L(54) - L(112)) * ss(7.4, 12.8, t);
+  z += (L(46) - L(54)) * ss(12.8, 17.6, t);
+  z += (L(10) - L(46)) * ss(18.0, 23.2, t);
+  z += (L(12) - L(10)) * ss(23.4, 28.2, t);
+  z += (L(9) - L(12)) * ss(28.4, 33.2, t);
+  z += (L(2.0) - L(9)) * ss(33.6, 38.6, t);
+  z += (L(0.75) - L(2.0)) * ss(38.8, 46, t);
+  return Math.exp(z);
+};
+
+/* ===================== 映像：道程 ===================== */
+// 二月の雪の野を、真上から見る。白い野は、詩集の余白のようにも見える。日は行く手（画面の上、少し左）の低い所にある。
+//   はじめ：夜明けの青い雪。すぐ上から、立っている人。長い影が下へのびる。粉雪が風に流れ、息が白い
+//   一〜二行：人が上へ歩きだす。前は足あとのない白、うしろに足あとが一つずつ残る。カメラが引くと、それが道になっている
+//   三行：「ああ、」で歩みがゆるみ、「自然よ」で上から朝の光がさしてくる。雪の起伏が浮かび、影がくっきりする
+//   四行：「父よ」で立ちどまる。風が止む　五行：カメラが上がり、野の広さが見える。人は小さくなる
+//   六行：カメラは人を真ん中にとらえたまま、ついていく（見ている者が「父」の目になる）
+//   七行：日の光が野に満ち、雪がきらめく。歩みが少し速くなる
+//   八〜九行：遠く引く。足あとは細い糸になり、行く手は白いまま。最後の一行は余白の中に。白に消える
+// 作り：雪の面の起伏は、つなぎ目のない模様を大きさ違いで重ねる（どの高さから見ても細かさが同じに見える）。
+// 人の影は、足・ひざ・腰・肩・手・頭の高さから日の向きに地面へ写して描き、紙を一枚かませてぼかす（歩くと影の脚も動く）。
+const DoteiScene = (() => {
+  const R = mulberry(19140209), rnd = (a = 0, b = 1) => a + (b - a) * R();
+  const W = 540, H = 960;
+  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${clamp(a, 0, 1).toFixed(3)})`;
+  const mix = (a, b, u) => [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], u)));
+  const DAWN = [212, 220, 233], MORN = [243, 240, 233], FULL = [250, 247, 239], PAPER = [247, 244, 237];
+  const SHC = [84, 104, 150], SHM = [128, 150, 200], WARM = [255, 214, 168];   // 影の青（重ねる色・掛ける色）、日の色
+  const DIR = (() => { const x = 0.3, y = 1, n = Math.hypot(x, y); return [x / n, y / n]; })();   // 影の向き：日は上（行く手）の少し左から。影は下へ、少し右へ
+  const PERP = [DIR[1], -DIR[0]], DANG = Math.atan2(DIR[1], DIR[0]);
+  const pos = DT_POS, head = DT_HEAD, fp = DT_FP;
+  const light = t => ss(13.8, 19, t), full = t => ss(28.6, 31.6, t) * (1 - ss(36, 40, t));
+  const shLen = t => lerp(5.6, 3.8, ss(14, 32, t));   // 背の高さ 1.7 m の人の影の長さ：夜明けは長く、日がのぼると少し短く
+  const kOf = t => shLen(t) / 1.7;                    // 高さ 1 m のものの影の長さ
+
+  /* ---- 雪の野のもの（一度だけ作る） ---- */
+  const DRL = [];
+  for (let i = 0; i < 130; i++) { const rx = rnd(14, 70); DRL.push({ x: rnd(-520, 520), y: rnd(-800, 420), rx, ry: rx * rnd(0.3, 0.6), k: rnd(0.5, 1) }); }
+  // 枯れ草：雪から出ている穂や葉。葉は少し倒れ、風にゆれる
+  const GRASS = [];
+  const tuft = (x, y) => {
+    const n = 4 + Math.floor(rnd(0, 6)), A = rnd(0, 6.283), bl = [];
+    for (let j = 0; j < n; j++) bl.push({ ox: rnd(-0.03, 0.03), oy: rnd(-0.03, 0.03), a: A + rnd(-1, 1), lean: rnd(0.05, 0.24), h: rnd(0.08, 0.32), w: rnd(0.005, 0.011), c: Math.floor(rnd(0, 4)), seed: rnd() < 0.3, bend: rnd(-0.25, 0.25), ph: rnd(0, 6.283) });
+    GRASS.push({ x, y, bl });
+  };
+  [[-1.5, -1.9], [1.7, -3.3], [-2.0, 1.6], [1.5, 2.4], [-0.9, -4.6], [1.0, -6.1], [-1.6, -8.2], [1.9, -10.5]].forEach(([x, y]) => tuft(x, y));
+  // 野の草は、ところどころに寄り集まって生えている（一様にまくと、雨のように見える）
+  for (let c = 0; c < 46; c++) {
+    const cy = rnd(-125, 18), cx = rnd(-32, 32), n = 2 + Math.floor(rnd(0, 8)), rad = rnd(0.4, 2.6);
+    for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), d = rad * Math.sqrt(rnd()), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.7; if (Math.abs(x - DT_PX(-y)) < 0.8) continue; tuft(x, y); }
+  }
+  for (let i = 0; i < 40; i++) { const y = rnd(-125, 18), x = rnd(-32, 32); if (Math.abs(x - DT_PX(-y)) < 0.8) continue; tuft(x, y); }
+  GRASS.forEach(p => { p.h = Math.max(...p.bl.map(b => b.h)); p.n = p.bl.length; });
+  const GCOL = [[176, 150, 104], [150, 124, 86], [198, 174, 130], [122, 102, 74]];
+  // 落ち葉と小枝（近くにだけ）
+  const LEAF = [];
+  for (let i = 0; i < 46; i++) { const y = rnd(-30, 4), x = rnd(-5, 5); if (Math.abs(x - DT_PX(-y)) < 0.5) continue; LEAF.push({ x, y, a: rnd(0, 6.283), l: rnd(0.04, 0.085), c: Math.floor(rnd(0, 3)), twig: rnd() < 0.3, sunk: rnd(0.2, 0.8), cu: rnd(-0.4, 0.4) }); }
+  // 烏の足あと：雪の上を歩いてきて、ここで羽ばたいて飛び立った（はばたきの跡）
+  const CROW = (() => {
+    const p0 = [-1.95, 2.9], p1 = [-0.95, 0.95], n = 18, pr = [];
+    for (let i = 0; i <= n; i++) { const u = i / n, x = lerp(p0[0], p1[0], u) + 0.12 * Math.sin(u * 3.1), y = lerp(p0[1], p1[1], u), dx = (p1[0] - p0[0]) / n + 0.12 * 3.1 / n * Math.cos(u * 3.1), dy = (p1[1] - p0[1]) / n, a = Math.atan2(dy, dx), sd = i % 2 ? 1 : -1; pr.push({ x: x + Math.cos(a + 1.5708) * sd * 0.035, y: y + Math.sin(a + 1.5708) * sd * 0.035, a }); }
+    return { pr, end: [p1[0] + 0.06, p1[1] - 0.12], a: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) };
+  })();
+  // 木：遠くの並木、林、ところどころに一本
+  const TREES = [];
+  for (let i = 0; i < 16; i++) { const u = i / 15; TREES.push({ x: lerp(-170, -120, u) + rnd(-6, 6), y: lerp(60, -520, u) + rnd(-8, 8), r: rnd(3.5, 5.5), h: rnd(7, 11), v: i % 3 }); }
+  for (let i = 0; i < 14; i++) { const a = rnd(0, 6.283), d = rnd(0, 32); TREES.push({ x: 115 + Math.cos(a) * d, y: -150 + Math.sin(a) * d * 1.4, r: rnd(3, 5), h: rnd(6, 10), v: i % 3 }); }
+  [[-22, -42], [17, -88], [-35, -150], [48, -20], [60, -260], [-80, -300], [25, -420]].forEach(([x, y], i) => TREES.push({ x, y, r: rnd(3, 4.5), h: rnd(6, 9), v: i % 3 }));
+
+  /* ---- 絵の部品（一度だけ） ---- */
+  let SPR = null, GR = null, SCV = null, SX = null, PAT = null;
+  // 雪の面の起伏：つなぎ目のない模様。風の向き（横）にのびたうねりと、細かなざらつき。低い日に照らされた明暗で持つ
+  function snowTex(seed) {
+    const N = 512, r = mulberry(seed);
+    const grid = (nx, ny) => { const a = new Float32Array(nx * ny); for (let i = 0; i < a.length; i++) a[i] = r(); return { nx, ny, a }; };
+    const G = [[grid(5, 14), 0.42], [grid(10, 26), 0.26], [grid(22, 40), 0.17], [grid(64, 64), 0.1], [grid(160, 160), 0.05]];
+    const fd = u => u * u * (3 - 2 * u);
+    const vn = (gd, u, v) => { const fx = u * gd.nx, fy = v * gd.ny, ix = Math.floor(fx), iy = Math.floor(fy), tx = fd(fx - ix), ty = fd(fy - iy), nx = gd.nx, i0 = ix % nx, i1 = (ix + 1) % nx, j0 = iy % gd.ny, j1 = (iy + 1) % gd.ny, A = gd.a; return lerp(lerp(A[j0 * nx + i0], A[j0 * nx + i1], tx), lerp(A[j1 * nx + i0], A[j1 * nx + i1], tx), ty); };
+    const h = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let v = 0; for (const [gd, a] of G) v += a * vn(gd, i / N, j / N); h[j * N + i] = v; }
+    const sh = new Float32Array(N * N); let s2 = 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {   // 日の側（上・少し左）へ下る斜面は明るく、反対は青く
+      const jn = (j + N - 1) % N, js = (j + 1) % N, iw = (i + N - 1) % N, ie = (i + 1) % N;
+      const v = 0.96 * (h[js * N + i] - h[jn * N + i]) + 0.29 * (h[j * N + ie] - h[j * N + iw]); sh[j * N + i] = v; s2 += v * v;
+    }
+    const sd = Math.sqrt(s2 / (N * N)) || 1, c = mk(N, N), x = c.getContext("2d"), im = x.createImageData(N, N), d = im.data;
+    for (let p = 0; p < N * N; p++) { const v = clamp(sh[p] / sd, -3, 3), o = p * 4; if (v > 0) { d[o] = 255; d[o + 1] = 250; d[o + 2] = 240; d[o + 3] = Math.round(255 * Math.min(1, v * 0.22)); } else { d[o] = 112; d[o + 1] = 132; d[o + 2] = 176; d[o + 3] = Math.round(255 * Math.min(1, -v * 0.16)); } }
+    x.putImageData(im, 0, 0); return c;
+  }
+  function build(g) {
+    const blob = col => { const c = mk(128, 128), x = c.getContext("2d"), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, rgba(col, 1)); gr.addColorStop(0.55, rgba(col, 0.45)); gr.addColorStop(1, rgba(col, 0)); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return c; };
+    const treeTop = seed => {   // 上から見た冬の木：幹から枝が四方へ。枝の上（日の側）に雪がのる
+      const c = mk(320, 320), x = c.getContext("2d"), r = mulberry(seed), segs = []; x.translate(160, 160); x.lineCap = "round";
+      const br = (px, py, ang, len, w, d) => { const ex = px + Math.cos(ang) * len, ey = py + Math.sin(ang) * len, mx = (px + ex) / 2 + (r() - 0.5) * len * 0.35, my = (py + ey) / 2 + (r() - 0.5) * len * 0.35; segs.push([px, py, mx, my, ex, ey, w]); if (d > 0) { const n = 2 + (r() < 0.45 ? 1 : 0); for (let i = 0; i < n; i++) br(ex, ey, ang + (r() - 0.5) * 1.15, len * (0.56 + 0.2 * r()), w * 0.64, d - 1); } };
+      const n = 6 + Math.floor(r() * 3); for (let i = 0; i < n; i++) br(0, 0, i / n * 6.283 + r() * 0.6, 28 + r() * 14, 8, 5);
+      { const gr = x.createRadialGradient(0, 0, 0, 0, 0, 130); gr.addColorStop(0, "rgba(78,68,62,0.22)"); gr.addColorStop(0.7, "rgba(78,68,62,0.12)"); gr.addColorStop(1, "rgba(78,68,62,0)"); x.fillStyle = gr; x.fillRect(-160, -160, 320, 320); }   // 細い枝が重なって、うすく灰色に見える
+      for (const [px, py, mx, my, ex, ey, w] of segs) { x.strokeStyle = w < 1.2 ? "rgba(70,62,58,0.42)" : "rgba(58,50,47,0.95)"; x.lineWidth = Math.max(1.1, w); x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(mx, my, ex, ey); x.stroke(); }
+      for (const [px, py, mx, my, ex, ey, w] of segs) if (w > 1.4) { x.strokeStyle = "rgba(255,252,246,0.75)"; x.lineWidth = w * 0.42; x.beginPath(); x.moveTo(px, py - w * 0.3); x.quadraticCurveTo(mx, my - w * 0.3, ex, ey - w * 0.3); x.stroke(); }
+      x.fillStyle = "rgba(48,42,40,0.95)"; x.beginPath(); x.arc(0, 0, 9, 0, 6.283); x.fill();
+      x.fillStyle = "rgba(255,252,246,0.7)"; x.beginPath(); x.arc(-1.5, -3, 5, 3.4, 6.0); x.fill();
+      return c;
+    };
+    const treeSide = seed => {   // 影になる木の形：横から見た幹と枝（下が根もと）。掛ける色で塗る
+      const c = mk(160, 320), x = c.getContext("2d"), r = mulberry(seed); x.lineCap = "round"; x.strokeStyle = rgba(SHM, 1);
+      const br = (px, py, ang, len, w, d) => { const ex = px + Math.cos(ang) * len, ey = py + Math.sin(ang) * len; x.lineWidth = Math.max(0.6, w); x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke(); if (d > 0) for (let i = 0; i < 2 + (r() < 0.4 ? 1 : 0); i++) br(ex, ey, ang + (r() - 0.5) * 1.1, len * (0.58 + 0.15 * r()), w * 0.64, d - 1); };
+      x.lineWidth = 11; x.beginPath(); x.moveTo(80, 320); x.lineTo(80, 170); x.stroke();
+      for (let i = 0; i < 8; i++) br(80, 225 - i * 13, -1.5708 + (i % 2 ? 1 : -1) * (0.35 + 0.55 * r()), 34 + r() * 20, 6, 5);
+      return c;
+    };
+    const streak = () => {   // 風に飛ぶ雪の粒：先が濃く、尾がうすい、ぼけた細い線
+      const c = mk(96, 16), x = c.getContext("2d"), gh = x.createLinearGradient(0, 0, 96, 0);
+      gh.addColorStop(0, "rgba(255,255,255,0)"); gh.addColorStop(0.75, "rgba(255,255,255,1)"); gh.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gh; x.fillRect(0, 0, 96, 16);
+      x.globalCompositeOperation = "destination-in"; const gv = x.createLinearGradient(0, 0, 0, 16); gv.addColorStop(0, "rgba(0,0,0,0)"); gv.addColorStop(0.5, "rgba(0,0,0,1)"); gv.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gv; x.fillRect(0, 0, 96, 16);
+      return c;
+    };
+    SPR = { sh: blob(SHC), wh: blob([255, 255, 255]), st: streak(), tops: [11, 23, 37].map(treeTop), sides: [5, 17, 29].map(treeSide) };
+    PAT = [snowTex(101), snowTex(202)].map(c => g.createPattern(c, "repeat"));
+  }
+  function grain(cw, ch) {   // 紙の目：画面に固定（寄っても引いても、同じ紙に描いた絵に見える）
+    if (GR && GR.width === cw && GR.height === ch) return GR;
+    const c = mk(cw, ch), x = c.getContext("2d"), im = x.createImageData(cw, ch), d = im.data, r = mulberry(7);
+    for (let i = 0; i < d.length; i += 4) { const v = 255 - Math.floor(10 * r() * r()); d[i] = v; d[i + 1] = v; d[i + 2] = v - 1; d[i + 3] = 255; }
+    x.putImageData(im, 0, 0);
+    x.strokeStyle = "rgba(100,100,108,0.06)"; x.lineWidth = Math.max(1, cw / 900);
+    for (let i = 0; i < 900; i++) { const px = r() * cw, py = r() * ch, a = r() * 6.283, l = (6 + r() * 26) * cw / 1080; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l * 0.5 + (r() - 0.5) * 6, py + Math.sin(a) * l * 0.5 + (r() - 0.5) * 6, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+    return (GR = c);
+  }
+  // 靴底の形（つま先が -y）。sd：-1 左足、+1 右足（土ふまずが内がわ）
+  const SOLE = [[0.005, -0.145], [0.055, -0.072], [0.043, 0.03], [0.046, 0.1], [0, 0.143], [-0.044, 0.1], [-0.03, 0.03], [-0.05, -0.072]];
+  function solePath(g, sd, k = 1, dx = 0, dy = 0) {
+    const P = SOLE.map(([x, y]) => [x * sd * k + dx, y * k + dy]), n = P.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    g.beginPath(); const m0 = mid(P[n - 1], P[0]); g.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < n; i++) { const a = P[i], m = mid(a, P[(i + 1) % n]); g.quadraticCurveTo(a[0], a[1], m[0], m[1]); }
+    g.closePath();
+  }
+  const sEll = (g, cx, cy, rx, ry, n = 3, m = 44) => { g.beginPath(); for (let i = 0; i <= m; i++) { const th = i / m * 6.2832, c = Math.cos(th), s = Math.sin(th), x = cx + rx * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), y = cy + ry * Math.sign(s) * Math.pow(Math.abs(s), 2 / n); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
+  const taper = (g, x0, y0, x1, y1, w, bend) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1e-6, nx = -dy / l, ny = dx / l, cx = (x0 + x1) / 2 + nx * bend * l, cy = (y0 + y1) / 2 + ny * bend * l; g.moveTo(x0 + nx * w, y0 + ny * w); g.quadraticCurveTo(cx + nx * w * 0.5, cy + ny * w * 0.5, x1, y1); g.quadraticCurveTo(cx - nx * w * 0.5, cy - ny * w * 0.5, x0 - nx * w, y0 - ny * w); g.closePath(); };
+
+  function cam(t) {
+    const z = DT_Z(t), [px, py] = pos(DT_S(t));
+    const offY = 600 - 60 * ss(8, 13, t) - 60 * ss(18, 23, t) + 130 * ss(33.6, 38.4, t) + 40 * ss(38.8, 45, t);   // 人を画面のどの高さに置くか
+    return [px, py - (offY - 480) / z, z];
+  }
+
+  function render(g, S2, t, rt) {
+    if (!SPR) build(g);
+    const cw = g.canvas.width, ch = g.canvas.height, [cx, cy, z] = cam(t), sc = S2 * z;
+    const M = [sc, 0, 0, sc, S2 * W / 2 - sc * cx, S2 * H / 2 - sc * cy];
+    const x0 = cx - W / 2 / z, x1 = cx + W / 2 / z, y0 = cy - H / 2 / z, y1 = cy + H / 2 / z;   // 見えている野の範囲（m）
+    const vis = (x, y, r) => x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1;
+    const L = light(t), F = full(t), fade = 1 - 0.85 * ss(38.5, 43, t), k = kOf(t), wk = DT_WK(t);   // fade：最後は野のものが白に沈む
+    const s = DT_S(t), [wx, wy] = pos(s);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none"; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    // 雪の地：夜明けの青。「自然よ」で上から朝の色がさしてくる。「気魄」で野いっぱいに明るく
+    g.fillStyle = rgba(DAWN, 1); g.fillRect(0, 0, cw, ch);
+    if (L > 0) { const fr = (-300 + 1700 * L) * S2, gr = g.createLinearGradient(0, fr - 260 * S2, 0, fr + 260 * S2); gr.addColorStop(0, rgba(MORN, 1)); gr.addColorStop(1, rgba(MORN, 0)); g.fillStyle = gr; g.fillRect(0, 0, cw, ch); }
+    if (F > 0) { g.fillStyle = rgba(FULL, F); g.fillRect(0, 0, cw, ch); }
+    g.setTransform(...M); g.lineCap = "round"; g.lineJoin = "round";
+    // 雪の面の起伏：大きさ違いの模様を、見えている細かさに合わせて二枚ずつ重ねる
+    { const amp = (0.3 + 0.55 * L + 0.15 * F) * fade, LF = [1, 0.62, 0.36, 0.24, 0.17, 0.13];   // 大きなうねりほど、斜面はゆるい
+      for (let i = 0; i < 6 && amp > 0.01; i++) {
+        const T = 1.6 * Math.pow(4, i), w = 1 - Math.abs(Math.log2(T * sc / 1100)) / 2; if (w <= 0.001) continue;
+        const pat = PAT[i % 2]; pat.setTransform(new DOMMatrix().translate(i * 37.3, -i * 21.7).rotate(i % 2 ? 7 : -4).scale(T / 512));
+        g.globalAlpha = amp * w * LF[i]; g.fillStyle = pat; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      }
+      g.globalAlpha = 1; }
+    // 大きなうねり（影は下へ、上の縁は明るく）
+    for (const d of DRL) {
+      if (!vis(d.x, d.y, d.rx * 1.5)) continue; const px = d.rx * z; if (px < 2 || px > 2600) continue;
+      g.globalAlpha = 0.1 * d.k * fade; g.drawImage(SPR.sh, d.x - d.rx + d.rx * 0.25 * DIR[0], d.y - d.ry + d.ry * 0.35, d.rx * 2, d.ry * 2);
+      g.globalAlpha = 0.45 * d.k * fade * (0.4 + 0.6 * L); g.drawImage(SPR.wh, d.x - d.rx * 0.9, d.y - d.ry * 1.2, d.rx * 1.8, d.ry * 1.6);
+    }
+    g.globalAlpha = 1;
+    const nearK = ss(14, 30, z) * fade;   // 近いときだけ見える小さなもの
+    if (nearK > 0.01) { crowTracks(g, nearK, L); leaves(g, t, vis, nearK, k, L); }
+    trail(g, t, s, z, vis, L, k);
+    grass(g, t, z, vis, fade, L, k, wk);
+    trees(g, z, vis, fade, L, k);
+    walker(g, M, t, z, fade, L, k);
+    spindrift(g, t, z, x0, y0, x1, y1, wk, L, fade);
+    sparkle(g, t, z, x0, y0, x1, y1, L, F, fade);
+    // 画面のものに戻る
+    g.setTransform(S2, 0, 0, S2, 0, 0);
+    // 行く手からの朝の光（暖かい色を掛け、左上をわずかに明るく）
+    g.globalCompositeOperation = "multiply";
+    { const a = 0.2 * L + 0.1 * F, gr = g.createLinearGradient(0, 0, 0, 620 + 300 * F); gr.addColorStop(0, `rgba(255,226,178,${a.toFixed(3)})`); gr.addColorStop(1, "rgba(255,226,178,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    // 「目を離さないで」：人を中心に、まわりが少しかげる
+    { const vk = ss(23.4, 24.6, t) * (1 - ss(27.8, 29.4, t)); if (vk > 0.01) { const sx = W / 2 + (wx - cx) * z, sy = H / 2 + (wy - cy) * z, gr = g.createRadialGradient(sx, sy, 60, sx, sy, 560); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, `rgba(196,204,220,${(0.5 * vk).toFixed(3)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }
+    g.globalCompositeOperation = "screen";
+    if (L > 0.01) { const gr = g.createRadialGradient(W * 0.3, -160, 0, W * 0.3, -160, 700); gr.addColorStop(0, `rgba(255,224,180,${(0.22 * L * fade).toFixed(3)})`); gr.addColorStop(1, "rgba(255,224,180,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    g.globalCompositeOperation = "source-over";
+    // おわり：白（紙）に消える。足あとの糸だけが、少しのあいだ残る
+    const ek = ss(41.5, 47.5, t);
+    if (ek > 0) {
+      g.fillStyle = rgba(PAPER, 0.95 * ek); g.fillRect(0, 0, W, H);
+      const ta = ek * (1 - ss(47.5, 52.5, t)) * 0.5; if (ta > 0.003) { g.setTransform(...M); thread(g, s, z, ta); g.setTransform(S2, 0, 0, S2, 0, 0); }
+    }
+    // 紙の目と、四隅のかげり
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "multiply"; g.drawImage(grain(cw, ch), 0, 0);
+    { const gr = g.createRadialGradient(cw / 2, ch / 2, ch * 0.3, cw / 2, ch / 2, ch * 0.72); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, `rgba(214,214,222,${(0.55 * (1 - 0.6 * ek)).toFixed(3)})`); g.fillStyle = gr; g.fillRect(0, 0, cw, ch); }
+    g.globalCompositeOperation = "source-over";
+  }
+
+  /* ---- 足あと：近いときは靴底の形のくぼみ、中くらいは小さな楕円、遠いときは一本の糸 ---- */
+  function thread(g, s, z, a) {
+    if (s < 0.1 || a <= 0.003) return;
+    g.beginPath(); g.moveTo(0, 0); for (let q = 0.5; q < s - 0.25; q += 0.5) { const [x, y] = pos(q); g.lineTo(x, y); } const [ex, ey] = pos(Math.max(0, s - 0.25)); g.lineTo(ex, ey);
+    g.strokeStyle = rgba([92, 108, 140], a); g.lineWidth = Math.max(1.1, 0.36 * z) / z; g.stroke();
+  }
+  function bootPrint(g, x, y, a, sd, al, L, seed) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    solePath(g, sd, 1.3, 0, 0.02); g.fillStyle = rgba(SHC, 0.12 * al); g.fill();                         // 外の縁：日と反対がわのかげ
+    solePath(g, sd, 1.26, 0, -0.018); g.fillStyle = `rgba(255,252,246,${(0.6 * al).toFixed(3)})`; g.fill();  // 日の側の縁の光
+    solePath(g, sd); g.fillStyle = rgba([118, 136, 178], al); g.fill();                                     // くぼみ（日の側の壁はかげ）
+    g.save(); g.clip();
+    solePath(g, sd, 0.93, 0, 0.03); g.fillStyle = rgba([176, 190, 216], al); g.fill();                      // 底
+    { const gr = g.createLinearGradient(0, -0.15, 0, 0.16); gr.addColorStop(0, "rgba(255,246,232,0)"); gr.addColorStop(1, `rgba(255,246,232,${((0.35 + 0.3 * L) * al).toFixed(3)})`); g.fillStyle = gr; g.fillRect(-0.1, -0.16, 0.2, 0.32); }   // 日に向いた壁
+    g.strokeStyle = rgba([104, 122, 164], 0.32 * al); g.lineWidth = 0.006; g.beginPath(); g.moveTo(-0.045, 0.045); g.lineTo(0.045, 0.045);   // かかとの境
+    for (let i = 0; i < 4; i++) { const yy = -0.1 + i * 0.03; g.moveTo(-0.03, yy); g.lineTo(0.03, yy + 0.004); }   // 靴底のきざみ
+    g.stroke(); g.restore();
+    // けり出した雪のかけらと、つま先を引きずった跡
+    const r = mulberry(seed);
+    g.strokeStyle = rgba([118, 136, 176], 0.3 * al); g.lineWidth = 0.016; g.beginPath(); g.moveTo(0.004 * sd, -0.15); g.lineTo((0.01 + 0.01 * r()) * sd, -0.2 - 0.06 * r()); g.stroke();
+    for (let i = 0; i < 5; i++) { const px = (r() - 0.5) * 0.12, py = -0.17 - r() * 0.1, rr = 0.006 + 0.01 * r(); g.fillStyle = rgba(SHC, 0.2 * al); g.beginPath(); g.arc(px, py + rr * 0.6, rr, 0, 6.283); g.fill(); g.fillStyle = `rgba(255,253,248,${(0.85 * al).toFixed(3)})`; g.beginPath(); g.arc(px, py, rr, 0, 6.283); g.fill(); }
+    g.restore();
+  }
+  function trail(g, t, s, z, vis, L, k) {
+    const nk = DT_STEPS.filter(x => x <= t).length, fpx = 0.28 * z, simple = ss(1.6, 3.2, fpx), fine = ss(7, 11, fpx);
+    if (s > 0.05) {   // 雪を踏んだ浅いみぞ
+      g.beginPath(); g.moveTo(0, 0); for (let q = 0.5; q < s; q += 0.5) { const [x, y] = pos(q); g.lineTo(x, y); } g.lineTo(...pos(s));
+      g.strokeStyle = rgba(SHC, 0.05 * simple); g.lineWidth = 0.55; g.stroke();
+    }
+    if (simple > 0.01) {
+      for (let k2 = -2; k2 < nk; k2++) {
+        if (k2 < 0 && s < 0.03) continue;   // 立っている足の下は、まだ見えない
+        const [x, y, a, sd] = fp(k2); if (!vis(x, y, 0.35)) continue;
+        if (fine > 0.01) bootPrint(g, x, y, a, sd, fine * simple, L, 1000 + k2);
+        if (fine < 0.99) {
+          const al = (1 - fine) * simple;
+          g.save(); g.translate(x, y); g.rotate(a);
+          g.fillStyle = rgba([118, 134, 166], 0.55 * al); g.beginPath(); g.ellipse(0, 0, 0.055, 0.14, 0, 0, 6.283); g.fill();
+          g.fillStyle = rgba([150, 165, 195], 0.5 * al); g.beginPath(); g.ellipse(0, 0.025, 0.04, 0.1, 0, 0, 6.283); g.fill();
+          g.restore();
+        }
+      }
+    }
+    thread(g, s, z, 0.55 * (1 - simple));
+  }
+
+  /* ---- 雪の上の小さなもの ---- */
+  function crowTracks(g, al, L) {
+    g.strokeStyle = rgba([104, 122, 164], 0.55 * al); g.lineWidth = 0.011; g.beginPath();
+    for (const p of CROW.pr) { for (const da of [-0.5, 0, 0.5]) { g.moveTo(p.x, p.y); g.lineTo(p.x + Math.cos(p.a + da) * 0.045, p.y + Math.sin(p.a + da) * 0.045); } g.moveTo(p.x, p.y); g.lineTo(p.x - Math.cos(p.a) * 0.03, p.y - Math.sin(p.a) * 0.03); }
+    g.stroke();
+    // 飛び立ったところ：はばたいた羽の跡が扇のように
+    const [ex, ey] = CROW.end, a = CROW.a;
+    for (const sd of [-1, 1]) for (let j = 0; j < 7; j++) {   // 風切り羽の跡：先ほど細く、うすく
+      const an = a + sd * (1.3 + j * 0.16), l = 0.3 - j * 0.022 + 0.03 * Math.sin(j * 2.3), ox = ex - Math.cos(a) * 0.025 * j, oy = ey - Math.sin(a) * 0.025 * j, cx = ox + Math.cos(an + sd * 0.12) * l * 0.55, cy = oy + Math.sin(an + sd * 0.12) * l * 0.55;
+      g.fillStyle = rgba([118, 136, 176], (0.2 - j * 0.018) * al); g.beginPath(); taper(g, ox + Math.cos(an) * 0.04, oy + Math.sin(an) * 0.04, ox + Math.cos(an) * l, oy + Math.sin(an) * l, 0.014, sd * 0.06); g.fill();
+    }
+    g.fillStyle = rgba([110, 128, 170], 0.3 * al); g.beginPath(); g.ellipse(ex, ey, 0.05, 0.085, a + 1.5708, 0, 6.283); g.fill();
+  }
+  function leaves(g, t, vis, al, k, L) {
+    for (const f of LEAF) {
+      if (!vis(f.x, f.y, 0.12)) continue;
+      g.save(); g.translate(f.x, f.y); g.rotate(f.a);
+      if (f.twig) { g.strokeStyle = rgba([84, 66, 54], 0.85 * al); g.lineWidth = 0.008; g.beginPath(); g.moveTo(-f.l * 1.3, 0); g.lineTo(f.l * 1.3, f.cu * 0.03); g.moveTo(0, 0); g.lineTo(f.l * 0.6, -f.l * 0.4); g.stroke(); }
+      else {
+        const col = [[148, 100, 62], [170, 124, 76], [122, 86, 58]][f.c];
+        g.fillStyle = rgba(SHC, (0.12 + 0.12 * L) * al); g.beginPath(); g.ellipse(DIR[0] * 0.012, DIR[1] * 0.012 + 0.004, f.l * 0.5, f.l, f.cu, 0, 6.283); g.fill();
+        g.fillStyle = rgba(col, al * (1 - f.sunk * 0.5)); g.beginPath(); g.moveTo(0, -f.l); g.quadraticCurveTo(f.l * 0.75, -f.l * 0.2, 0, f.l); g.quadraticCurveTo(-f.l * 0.75, -f.l * 0.1 + f.cu * 0.02, 0, -f.l); g.fill();
+        g.strokeStyle = rgba([90, 60, 40], 0.6 * al); g.lineWidth = 0.004; g.beginPath(); g.moveTo(0, -f.l); g.lineTo(0, f.l * 1.25); g.stroke();
+        g.globalAlpha = f.sunk * 0.8 * al; g.drawImage(SPR.wh, -f.l * 0.8, -f.l * 0.2, f.l * 1.6, f.l * 1.4); g.globalAlpha = 1;   // なかば雪に埋もれる
+      }
+      g.restore();
+    }
+  }
+  function grass(g, t, z, vis, fade, L, k, wk) {
+    const g0 = ss(3, 6, z) * fade; if (g0 <= 0.01) return;
+    const det = ss(20, 28, z);   // 細かく描くのは近いときだけ（遠いと見えないうえ、重い）
+    const tip = (p, b) => { const sw = wk * 0.03 * Math.sin(t * 3.1 + b.ph) + wk * 0.02; return [p.x + b.ox + Math.cos(b.a) * b.lean + sw, p.y + b.oy + Math.sin(b.a) * b.lean]; };
+    const V = GRASS.filter(p => vis(p.x, p.y, 0.4 + 0.35 * k));
+    if (det < 0.99) {   // 遠いときは一株を点と短い影で
+      const gk = g0 * (1 - det);
+      g.globalCompositeOperation = "multiply"; g.strokeStyle = rgba(SHM, (0.2 + 0.3 * L) * gk); g.lineWidth = 1.1 / z; g.beginPath();
+      for (const p of V) for (let j = 0; j < Math.min(3, p.n); j++) { const b = p.bl[j], bx = p.x + b.ox * 3, by = p.y + b.oy * 3; g.moveTo(bx, by); g.lineTo(bx + DIR[0] * b.h * k + PERP[0] * b.bend * 0.2, by + DIR[1] * b.h * k + PERP[1] * b.bend * 0.2); }
+      g.stroke(); g.globalCompositeOperation = "source-over";
+      g.fillStyle = rgba(GCOL[1], 0.8 * gk); g.beginPath(); for (const p of V) { const r = (0.6 + 0.12 * p.n) / z; g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, 6.283); } g.fill();
+    }
+    if (det <= 0.01) return;
+    const gk = g0 * det;
+    // 影：葉の高さだけ、日と反対へのびる（掛ける色）
+    g.globalCompositeOperation = "multiply"; g.fillStyle = rgba(SHM, (0.25 + 0.4 * L) * gk); g.beginPath();
+    for (const p of V) for (const b of p.bl) { const [tx, ty] = tip(p, b); taper(g, p.x + b.ox, p.y + b.oy, tx + DIR[0] * b.h * k, ty + DIR[1] * b.h * k, b.w * 0.9, b.bend * 0.5); }
+    g.fill(); g.globalCompositeOperation = "source-over";
+    // 根もと：雪が少しくぼみ、日の側がふくらむ
+    if (z > 12) for (const p of V) { g.globalAlpha = 0.18 * gk; g.drawImage(SPR.sh, p.x - 0.12, p.y - 0.06, 0.24, 0.2); g.globalAlpha = 0.6 * gk; g.drawImage(SPR.wh, p.x - 0.14, p.y - 0.16, 0.28, 0.16); }
+    g.globalAlpha = 1;
+    // 葉：色ごとにまとめて
+    for (let c = 0; c < 4; c++) {
+      g.fillStyle = rgba(GCOL[c], 0.92 * gk); g.beginPath();
+      for (const p of V) for (const b of p.bl) if (b.c === c) { const [tx, ty] = tip(p, b); taper(g, p.x + b.ox, p.y + b.oy, tx, ty, Math.max(b.w, 0.6 / z), b.bend); }
+      g.fill();
+    }
+    // 穂
+    if (z > 20) { g.fillStyle = rgba([112, 90, 64], 0.9 * gk); g.beginPath(); for (const p of V) for (const b of p.bl) if (b.seed) { const [tx, ty] = tip(p, b); g.moveTo(tx + 0.018, ty); g.ellipse(tx, ty, 0.018, 0.008, b.a, 0, 6.283); } g.fill(); }
+    // 日の当たる葉先
+    if (L > 0.05 && z > 24) { g.strokeStyle = rgba(WARM, 0.5 * L * gk); g.lineWidth = Math.max(0.004, 0.5 / z); g.beginPath(); for (const p of V) for (const b of p.bl) { const [tx, ty] = tip(p, b), mx = (p.x + b.ox + tx) / 2, my = (p.y + b.oy + ty) / 2; g.moveTo(mx, my - b.w * 0.6); g.lineTo(tx, ty - b.w * 0.2); } g.stroke(); }
+  }
+  function trees(g, z, vis, fade, L, k) {
+    for (const tr of TREES) {
+      const reach = tr.h * k + tr.r; if (!vis(tr.x + DIR[0] * reach / 2, tr.y + DIR[1] * reach / 2, reach)) continue; if (tr.r * z < 1) continue;
+      g.save(); g.globalCompositeOperation = "multiply"; g.globalAlpha = (0.35 + 0.4 * L) * fade;
+      g.transform(PERP[0] * tr.r * 2 / 160, PERP[1] * tr.r * 2 / 160, -DIR[0] * tr.h * k / 320, -DIR[1] * tr.h * k / 320, tr.x, tr.y); g.drawImage(SPR.sides[tr.v], -80, -320); g.restore();
+      g.globalAlpha = 0.25 * fade; g.drawImage(SPR.sh, tr.x - 0.6, tr.y - 0.4, 1.2, 1.0);   // 根もとの雪のくぼみ
+      g.globalAlpha = 0.95 * fade; g.drawImage(SPR.tops[tr.v], tr.x - tr.r * 1.25, tr.y - tr.r * 1.25, tr.r * 2.5, tr.r * 2.5);
+    }
+    g.globalAlpha = 1;
+  }
+
+  /* ---- 真上から見た人：学生帽と外套、首に赤い襟巻。腕を振り、息が白い ---- */
+  function pose(t) {
+    const s = DT_S(t), [bx, by] = pos(s), a = head(s), v = DT_VEL(t), mv = clamp(v / 0.9, 0, 1), stopK = 1 - clamp(v / 0.25, 0, 1);
+    const fw = [Math.sin(a), -Math.cos(a)], rt = [Math.cos(a), Math.sin(a)];   // 前と右
+    // 足：置いた足あとの数 n。n 番目の足を運んでいる途中（f：0 で離れ、1 で着く）
+    const n = (s >= 0.2 ? 1 : 0) + Math.max(0, Math.floor((s - 0.05) / DT_STRIDE)), q0 = DT_PK(n - 1), q1 = DT_PK(n);
+    let f = clamp((s - q0) / (q1 - q0), 0, 1); if (n >= 2) f = lerp(f, 0.5, stopK);   // 立ちどまると、両足がそろう
+    const A = fp(n - 2), B = fp(n), sw = DT_SIDE(n), arc = -0.03 * Math.sin(Math.PI * f), lift = Math.sin(Math.PI * f) * 0.09 * (1 - stopK);
+    const swing = { x: lerp(A[0], B[0], f) + rt[0] * sw * arc, y: lerp(A[1], B[1], f) + rt[1] * sw * arc, a: lerp(A[2], B[2], f), side: sw, lift };
+    const P = fp(n - 1), plant = { x: P[0], y: P[1], a: P[2], side: P[3], lift: 0 };
+    const fwd = ft => (ft.x - bx) * fw[0] + (ft.y - by) * fw[1], fR = fwd(sw > 0 ? swing : plant), fL = fwd(sw > 0 ? plant : swing);
+    const yaw = clamp((fR - fL) / 0.7, -1, 1) * 0.09 * mv;      // 肩は足と逆にひねる
+    const th = clamp((fL - fR) / 0.7, -1, 1) * 0.42 * mv;       // 右腕の前への角度（左腕は逆）
+    const sway = plant.side * 0.018 * Math.sin(Math.PI * f) * mv;
+    return { s, a, v, mv, stopK, fw, rt, cx: bx + rt[0] * sway, cy: by + rt[1] * sway, feet: [swing, plant], yaw, th, f };
+  }
+  const W2 = (p, lx, ly, phi = p.a + p.yaw) => [p.cx + lx * Math.cos(phi) - ly * Math.sin(phi), p.cy + lx * Math.sin(phi) + ly * Math.cos(phi)];
+  const scarfTail = (p, t, wk) => { const pts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push([0.07 + u * (0.07 + 0.2 * (0.3 + 0.7 * wk)) + 0.012 * u * Math.sin(t * 5.3 - u * 3), 0.06 + u * (0.05 + 0.18 * p.mv) + 0.025 * u * Math.sin(t * 7.5 - u * 4)]); } return pts; };
+  // 影：体の各所の高さから、日と反対の向きへ地面に写す
+  function shadowShapes(x, p, k, t, wk) {
+    const sp = (X, Y, h) => [X + DIR[0] * h * k, Y + DIR[1] * h * k];
+    const cap = (a, b, w) => { x.lineWidth = w; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); };
+    for (const ft of p.feet) {
+      const fx = Math.sin(ft.a), fy = -Math.cos(ft.a), hip = W2(p, ft.side * 0.09, 0.02, p.a);
+      cap(sp(ft.x + fx * 0.1, ft.y + fy * 0.1, 0.04 + ft.lift), sp(ft.x - fx * 0.1, ft.y - fy * 0.1, 0.05 + ft.lift), 0.09);   // 靴
+      cap(sp(ft.x - fx * 0.06, ft.y - fy * 0.06, 0.1 + ft.lift), sp(hip[0], hip[1], 0.9), 0.12);                                // 脚
+    }
+    const Q = [[-0.24, 0.04, 0.5], [-0.2, 0.02, 0.95], [-0.225, 0, 1.4], [-0.13, 0, 1.52], [0.13, 0, 1.52], [0.225, 0, 1.4], [0.2, 0.02, 0.95], [0.24, 0.04, 0.5]].map(([lx, ly, h]) => { const w = W2(p, lx, ly); return sp(w[0], w[1], h); });
+    x.beginPath(); Q.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); x.lineWidth = 0.04; x.stroke();   // 外套
+    for (const sd of [-1, 1]) { const th = sd * p.th, sh = W2(p, sd * 0.215, 0), hd = W2(p, sd * 0.235, -0.62 * Math.sin(th) + 0.02), a = sp(sh[0], sh[1], 1.38), b = sp(hd[0], hd[1], 1.42 - 0.62 * Math.cos(th)); cap(a, b, 0.1); x.beginPath(); x.arc(b[0], b[1], 0.05, 0, 6.283); x.fill(); }   // 腕と手
+    { const n0 = W2(p, 0, 0), hc = W2(p, 0, -0.005); cap(sp(n0[0], n0[1], 1.42), sp(hc[0], hc[1], 1.56), 0.12);   // 首と頭（球の影は、日と反対へのびた楕円）
+      const c = sp(hc[0], hc[1], 1.6), st = Math.sqrt(1 + k * k); x.save(); x.translate(c[0], c[1]); x.rotate(DANG); x.scale(st, 1); x.beginPath(); x.arc(0, 0, 0.118, 0, 6.283); x.fill(); x.restore();
+      const br = W2(p, 0, -0.1), bc = sp(br[0], br[1], 1.67); x.save(); x.translate(bc[0], bc[1]); x.rotate(p.a); x.beginPath(); x.ellipse(0, 0, 0.09, 0.055, 0, 0, 6.283); x.fill(); x.restore(); }   // 帽子のつば
+    { const tl = scarfTail(p, t, wk), pt = tl.map(([lx, ly], i) => { const w = W2(p, lx, ly); return sp(w[0], w[1], 1.44 - i * 0.025); }); x.lineWidth = 0.05; x.beginPath(); pt.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); }   // 襟巻のはし
+  }
+  function walker(g, M, t, z, fade, L, k) {
+    const vk = (1 - ss(43, 46.5, t)) * fade; if (vk <= 0.01) return;
+    const p = pose(t), wk = DT_WK(t);
+    if (0.5 * z < 2.2) { g.fillStyle = `rgba(36,38,46,${(0.9 * vk).toFixed(3)})`; g.beginPath(); g.arc(p.cx, p.cy, Math.max(1.3, 0.25 * z) / z, 0, 6.283); g.fill(); return; }
+    // 影：別の紙に塗ってから、ぼかして掛ける（重なっても濃くならない。日の大きさの分だけ縁がにじむ）
+    { const cw = g.canvas.width, ch = g.canvas.height; if (!SCV || SCV.width !== cw || SCV.height !== ch) { SCV = mk(cw, ch); SX = SCV.getContext("2d"); }
+      const far = [p.cx + DIR[0] * 1.75 * k, p.cy + DIR[1] * 1.75 * k], pad = 0.75 * M[0] + 30;
+      let bx0 = Math.min(p.cx, far[0]) * M[0] + M[4] - pad, bx1 = Math.max(p.cx, far[0]) * M[0] + M[4] + pad, by0 = Math.min(p.cy, far[1]) * M[3] + M[5] - pad, by1 = Math.max(p.cy, far[1]) * M[3] + M[5] + pad;
+      bx0 = Math.max(0, Math.floor(bx0)); by0 = Math.max(0, Math.floor(by0)); bx1 = Math.min(cw, Math.ceil(bx1)); by1 = Math.min(ch, Math.ceil(by1));
+      if (bx1 > bx0 && by1 > by0) {
+        SX.setTransform(1, 0, 0, 1, 0, 0); SX.clearRect(bx0, by0, bx1 - bx0, by1 - by0); SX.setTransform(...M); SX.fillStyle = SX.strokeStyle = rgba(SHM, 1); SX.lineCap = "round"; SX.lineJoin = "round";
+        shadowShapes(SX, p, k, t, wk);
+        const blur = (0.022 + 0.022 * (1 - L)) * M[0];
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "multiply"; g.globalAlpha = (0.5 + 0.38 * L) * vk; if (blur > 0.7) g.filter = `blur(${blur.toFixed(1)}px)`;
+        g.drawImage(SCV, bx0, by0, bx1 - bx0, by1 - by0, bx0, by0, bx1 - bx0, by1 - by0); g.restore();
+      } }
+    // 足もとの雪の沈み（着いている足）
+    for (const ft of p.feet) if (ft.lift < 0.02) { g.globalAlpha = 0.22 * vk; g.drawImage(SPR.sh, ft.x - 0.13, ft.y - 0.17, 0.26, 0.34); }
+    g.globalAlpha = vk;
+    // 靴（運んでいる足は、地面から上がった分だけ少し大きく）
+    for (const ft of p.feet) { g.save(); g.translate(ft.x, ft.y); g.rotate(ft.a); const s2 = 1 + ft.lift * 0.8; g.scale(s2, s2); solePath(g, ft.side, 0.95); g.fillStyle = "#3a2a21"; g.fill(); g.fillStyle = rgba(WARM, 0.15 + 0.3 * L); g.beginPath(); g.ellipse(0, -0.105, 0.032, 0.026, 0, 0, 6.283); g.fill(); g.restore(); }
+    // 脚（ズボン）：外套のすその下から、運ぶ足へ
+    g.strokeStyle = "#34322e"; g.lineCap = "round"; g.lineWidth = 0.11;
+    for (const ft of p.feet) { const hip = W2(p, ft.side * 0.09, 0.02, p.a); g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo(ft.x - Math.sin(ft.a) * 0.06, ft.y + Math.cos(ft.a) * 0.06); g.stroke(); }
+    g.save(); g.translate(p.cx, p.cy); g.rotate(p.a);
+    // 外套のすそ
+    { const sk = 0.015 * Math.sin(Math.PI * p.f) * p.mv, gr = g.createLinearGradient(0, -0.15, 0, 0.26); gr.addColorStop(0, rgba(mix([58, 63, 76], [120, 104, 88], 0.3 * L), 1)); gr.addColorStop(1, "#20232b"); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0.05 + sk, 0.205, 0.2, 0, 0, 6.283); g.fill(); }
+    g.rotate(p.yaw);
+    // 腕：袖、袖口、手（冷えて赤い）
+    for (const sd of [-1, 1]) {
+      const th = sd * p.th, sh = [sd * 0.2, 0], hd = [sd * 0.235, -0.62 * Math.sin(th) + 0.02], ux = hd[0] - sh[0], uy = hd[1] - sh[1], ul = Math.hypot(ux, uy) || 1, nx = ux / ul, ny = uy / ul;
+      g.strokeStyle = "#2b2f39"; g.lineWidth = 0.105; g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(hd[0], hd[1]); g.stroke();
+      g.strokeStyle = rgba(WARM, 0.08 + 0.22 * L); g.lineWidth = 0.012; g.beginPath(); g.moveTo(sh[0] + sd * 0.04, sh[1] - 0.02); g.lineTo(hd[0] + sd * 0.04, hd[1] - 0.01); g.stroke();
+      g.fillStyle = "#1c1f26"; g.beginPath(); g.arc(hd[0], hd[1], 0.052, 0, 6.283); g.fill();
+      g.fillStyle = "#cf9c84"; g.beginPath(); g.ellipse(hd[0] + nx * 0.04, hd[1] + ny * 0.04, 0.034, 0.045, Math.atan2(ny, nx) + 1.5708, 0, 6.283); g.fill();
+      g.fillStyle = rgba(WARM, 0.25 + 0.35 * L); g.beginPath(); g.ellipse(hd[0] + nx * 0.04, hd[1] + ny * 0.04 - 0.015, 0.02, 0.014, 0, 0, 6.283); g.fill();
+    }
+    // 肩と背中：日の側（上）が明るく、縁に朝の光
+    sEll(g, 0, 0, 0.235, 0.14, 3.2);
+    { const gr = g.createLinearGradient(0, -0.14, 0, 0.14); gr.addColorStop(0, rgba(mix([66, 70, 82], [128, 110, 92], 0.35 * L), 1)); gr.addColorStop(0.45, "#2c3039"); gr.addColorStop(1, "#1b1e25"); g.fillStyle = gr; g.fill(); }
+    g.strokeStyle = rgba(WARM, 0.12 + 0.4 * L); g.lineWidth = 0.012; g.beginPath(); g.ellipse(0, 0.004, 0.226, 0.132, 0, 3.55, 5.87); g.stroke();
+    g.strokeStyle = "rgba(10,12,16,0.5)"; g.lineWidth = 0.006; g.beginPath(); g.moveTo(-0.16, -0.12); g.quadraticCurveTo(-0.15, 0, -0.165, 0.12); g.moveTo(0.16, -0.12); g.quadraticCurveTo(0.15, 0, 0.165, 0.12); g.moveTo(0, 0.06); g.lineTo(0, 0.14); g.stroke();   // 縫い目
+    // 立てた襟
+    g.fillStyle = "#252931"; g.beginPath(); g.ellipse(0, 0.012, 0.16, 0.14, 0, 0, 6.283); g.fill();
+    g.strokeStyle = rgba(WARM, 0.1 + 0.3 * L); g.lineWidth = 0.008; g.beginPath(); g.ellipse(0, 0.012, 0.155, 0.135, 0, 3.6, 5.8); g.stroke();
+    // 襟巻：首に一巻き。はしは風と歩みでうしろへなびく
+    { const tl = scarfTail(p, t, wk); g.strokeStyle = "#62252a"; g.lineWidth = 0.05; g.beginPath(); tl.forEach(([lx, ly], i) => i ? g.lineTo(lx, ly) : g.moveTo(lx, ly)); g.stroke();
+      g.strokeStyle = "rgba(255,190,160,0.18)"; g.lineWidth = 0.012; g.beginPath(); tl.forEach(([lx, ly], i) => i ? g.lineTo(lx, ly - 0.016) : g.moveTo(lx, ly - 0.016)); g.stroke();
+      const [ex, ey] = tl[6], [px2, py2] = tl[5], dx = ex - px2, dy = ey - py2, dl = Math.hypot(dx, dy) || 1; g.strokeStyle = "#6e2826"; g.lineWidth = 0.006; g.beginPath(); for (let i = -2; i <= 2; i++) { const ox = -dy / dl * i * 0.011, oy = dx / dl * i * 0.011; g.moveTo(ex + ox, ey + oy); g.lineTo(ex + ox + dx / dl * 0.03, ey + oy + dy / dl * 0.03); } g.stroke(); }   // 房
+    g.fillStyle = "#6c2b28"; g.beginPath(); g.ellipse(0, 0.02, 0.126, 0.112, 0, 0, 6.283); g.fill();
+    g.strokeStyle = "rgba(40,8,8,0.35)"; g.lineWidth = 0.005; g.beginPath(); for (let i = 0; i < 14; i++) { const an = i / 14 * 6.283; g.moveTo(Math.cos(an) * 0.104, 0.02 + Math.sin(an) * 0.092); g.lineTo(Math.cos(an + 0.12) * 0.124, 0.02 + Math.sin(an + 0.12) * 0.11); } g.stroke();   // 編み目
+    g.strokeStyle = rgba([255, 196, 160], 0.15 + 0.35 * L); g.lineWidth = 0.01; g.beginPath(); g.ellipse(0, 0.02, 0.12, 0.106, 0, 3.7, 5.7); g.stroke();
+    // 耳と学生帽：つばは行く手へ。前に小さな記章
+    g.fillStyle = "#c99a86"; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * 0.104, 0.014, 0.016, 0.026, 0, 0, 6.283); g.fill(); }
+    { const gr = g.createRadialGradient(0, -0.04, 0.01, 0, 0, 0.11); gr.addColorStop(0, rgba(mix([62, 64, 72], [120, 108, 96], 0.3 * L), 1)); gr.addColorStop(1, "#15161b"); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 0.108, 0, 6.283); g.fill(); }
+    g.strokeStyle = "rgba(255,255,255,0.07)"; g.lineWidth = 0.004; g.beginPath(); g.arc(0, 0, 0.086, 0, 6.283); g.stroke();
+    g.strokeStyle = rgba(WARM, 0.15 + 0.45 * L); g.lineWidth = 0.008; g.beginPath(); g.arc(0, 0, 0.103, 3.6, 5.82); g.stroke();
+    g.fillStyle = "#0f1013"; g.beginPath(); g.ellipse(0, -0.098, 0.088, 0.05, 0, Math.PI, 6.2832); g.closePath(); g.fill();
+    g.strokeStyle = rgba([255, 236, 210], 0.2 + 0.4 * L); g.lineWidth = 0.006; g.beginPath(); g.ellipse(0, -0.098, 0.082, 0.045, 0, 3.6, 5.8); g.stroke();
+    g.fillStyle = "#c2a45e"; g.beginPath(); g.arc(0, -0.086, 0.011, 0, 6.283); g.fill();
+    g.restore(); g.globalAlpha = 1;
+    breath(g, t, z, vk);
+  }
+  // 白い息：口の前に出て、その場にのこり、風に流れて消える（歩くと、人は自分の息をくぐる）
+  function breath(g, t, z, vk) {
+    const bk = ss(20, 40, z) * vk; if (bk <= 0.01) return;
+    const P = 1.7;
+    for (let i = Math.max(0, Math.floor((t - 2.2) / P)); i <= Math.floor(t / P); i++) {
+      const t0 = 0.4 + i * P, age = t - t0; if (age < 0 || age > 2.0) continue;
+      const s0 = DT_S(t0), [x0, y0] = pos(s0), a0 = head(s0), heavy = 1 + 0.6 * (1 - clamp(DT_VEL(t0) / 0.25, 0, 1)) * ss(10, 15, t0);
+      const dr = (DT_WX(t) - DT_WX(t0)) * 0.12, x = x0 + Math.sin(a0) * (0.22 + 0.12 * age) + dr, y = y0 - Math.cos(a0) * (0.22 + 0.12 * age) - 0.03 * age;
+      const r = (0.05 + 0.2 * Math.sqrt(age / 2.0)) * heavy, al = 0.62 * Math.sin(Math.PI / 2 * Math.min(1, age / 0.25)) * Math.pow(1 - age / 2.0, 1.3) * bk * heavy;
+      g.globalAlpha = Math.min(0.85, al); g.drawImage(SPR.wh, x - r, y - r, 2 * r, 2 * r); g.globalAlpha = Math.min(0.7, al * 0.75); g.drawImage(SPR.wh, x - r * 0.6 + r * 0.4, y - r * 0.9, r * 1.3, r * 1.2);
+    }
+    g.globalAlpha = 1;
+  }
+
+  /* ---- 地吹雪：雪の粉が風に運ばれ、うすい帯になって地をはう ---- */
+  function spindrift(g, t, z, x0, y0, x1, y1, wk, L, fade) {
+    const k0 = ss(12, 36, z) * ss(0.12, 0.45, wk) * fade; if (k0 < 0.02) return;
+    const TS = 6, WX = DT_WX(t), A = [];
+    for (let iy = Math.floor(y0 / TS) - 1; iy <= Math.floor(y1 / TS); iy++) {
+      const off = ((iy * 2.7) % TS + TS) % TS;   // 行ごとに区切りをずらす
+      for (let ix = Math.floor((x0 - off) / TS) - 1; ix <= Math.floor((x1 - off) / TS); ix++) {
+        const r = mulberry((ix * 73856093) ^ (iy * 19349663));
+        // うすい帯（ぼかした白）：風下へ流れながら、ゆっくり形を変える
+        for (let i = 0; i < 5; i++) {
+          const px0 = r() * TS, py = iy * TS + r() * TS, sp = 0.8 + 0.4 * r(), lw = 1.4 + 2.2 * r(), hw = 0.18 + 0.3 * r(), ph = r() * 6.283;
+          const lx = (((px0 + WX * sp) % TS) + TS) % TS, x = off + ix * TS + lx, e = ss(0, 1.2, lx) * ss(TS, TS - 1.2, lx), y = py + 0.15 * Math.sin(WX * 0.4 + ph);
+          if (x + lw < x0 || x - lw > x1 || y + hw < y0 || y - hw > y1) continue;
+          const al = e * k0 * (0.5 + 0.5 * Math.sin(WX * 0.5 + ph * 3));
+          g.globalAlpha = 0.17 * al; g.drawImage(SPR.sh, x - lw, y - hw + hw * 0.4, lw * 2, hw * 2);
+          g.globalAlpha = 0.42 * al; g.drawImage(SPR.wh, x - lw, y - hw, lw * 2, hw * 2);
+        }
+        // 細かな粒：先が濃く尾のうすい、細い筋
+        for (let i = 0; i < 70; i++) {
+          const px0 = r() * TS, py = iy * TS + r() * TS, sp = 0.6 + 0.8 * r(), ph = r() * 6.283;
+          const lx = (((px0 + WX * sp) % TS) + TS) % TS, x = off + ix * TS + lx;
+          if (x < x0 - 0.3 || x > x1 + 0.3) continue;
+          const band = Math.sin(py * 1.9 + 1.3 * Math.sin(x * 0.35 - WX * 0.3) + ph * 0.15), e = ss(0, 0.6, lx) * ss(TS, TS - 0.6, lx), a = ss(0.2, 0.9, band) * e;
+          if (a < 0.12) continue;
+          A.push(x, py + 0.04 * Math.sin(t * 5 + ph), (0.07 + 0.12 * wk) * sp, a);
+        }
+      }
+    }
+    const th = Math.max(0.014, 3.2 / z);
+    for (let i = 0; i < A.length; i += 4) { g.globalAlpha = 0.75 * k0 * A[i + 3]; g.drawImage(SPR.st, A[i] - A[i + 2], A[i + 1] - th / 2, A[i + 2] * 1.15, th); }
+    g.globalAlpha = 1;
+  }
+  // きらめき：日がさすと、雪の粒が光る（近いときは細かく、遠いときは粗く）
+  function sparkle(g, t, z, x0, y0, x1, y1, L, F, fade) {
+    const spk = (0.3 * L + 0.7 * F) * ss(4, 8, z) * fade; if (spk < 0.01) return;
+    const u = 1 / z;
+    for (const [c, w, sz] of [[3.2, 1, 1], [0.55, ss(25, 60, z) * 0.8, 0.7]]) {
+      if (w < 0.01) continue;
+      const i0 = Math.floor(x0 / c), i1 = Math.ceil(x1 / c), j0 = Math.floor(y0 / c), j1 = Math.ceil(y1 / c);
+      g.strokeStyle = "rgba(255,255,255,1)"; g.lineWidth = 1.1 * u; g.fillStyle = "rgba(255,250,235,0.9)";
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const hh = Math.abs((Math.sin(i * 127.1 + j * 311.7 + c) * 43758.5453) % 1); if (hh > 0.42) continue;
+        const h2 = Math.abs((Math.sin(i * 269.5 + j * 183.3) * 24634.6345) % 1), h3 = Math.abs((Math.sin(i * 419.2 + j * 371.9) * 15731.743) % 1);
+        const b = Math.pow(Math.max(0, Math.sin(t * (1.6 + 2.8 * h2) + 6.283 * h3)), 14) * spk * w; if (b < 0.05) continue;
+        const x = (i + h2) * c, y = (j + h3) * c, l = (2.5 + 4 * b) * u * sz;
+        g.globalAlpha = Math.min(1, b * 1.3); g.beginPath(); g.moveTo(x - l, y); g.lineTo(x + l, y); g.moveTo(x, y - l); g.lineTo(x, y + l); g.stroke();
+        g.beginPath(); g.arc(x, y, 1.1 * u * sz, 0, 6.283); g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  return { render };
+})();
+
+/* ===================== 楽譜：道程 ===================== */
+// 雪を踏む足音が拍。歩きだす前は風の音だけ。「ああ、自然よ」から足踏みオルガンの和音がうすく入る。
+// 「父よ」で足音が止まり、低い音を一つ。長い三行で和音が少しずつ厚くなる。
+// 最後の二行は同じ旋律を二度。二度目は遠く、小さく。足音は遠ざかり、白に消える。
+const DT_GAIN = 4.2;
+const DT_MEL = [72, 69, 72, 74, 77, 76, 74, 72, 69, 67, 69, 65];   // 「この遠い道程のため」十二音（ヘ長調）
+const DoteiScore = {
+  master: [[0, DT_GAIN], [DT_END + 4.5, DT_GAIN], [DT_END + 11.8, 0.0001]],
+  setup(E) {
+    E.makeBus("org", { send: 0.42, lp: [[0, 2800]] });
+    E.makeBus("far", { send: 0.85, lp: [[0, 1500]] });
+    E.makeBus("air", { send: 0.2 });
+    E.makeBus("dry", { send: 0.04 });
+    E.makeBus("glint", { send: 0.62 });
+  },
+  sustain(E, off) {
+    const T0 = E.T0, b = E.bus, END = DT_END;
+    const wind = [[0, 0], [1.6, 1], [12.6, 1], [14.6, 0.5], [15.8, 0.3], [16.6, 0.2], [18.4, 0.42], [28.6, 0.5], [32, 0.62], [38, 0.75], [44, 0.6], [END + 5, 0.4], [END + 11.5, 0]];   // 終わりの字のあいだも、雪の野の風がうすく
+    if (off < END + 11.5) E.ambience(T0, wind, b.air, 520, 0.12, 0.06);
+    const snow = [[0, 0], [1.6, 0.8], [12.6, 0.8], [15, 0.25], [16.5, 0.1], [28.6, 0.15], [30.5, 0.4], [36, 0.25], [END + 4, 0.1], [END + 10.5, 0]];
+    if (off < END + 10.5) E.hiss(T0, snow, b.air, 3400, 0.05, 0.11);
+  },
+  build(E) {
+    const ev = [], add = (t, f) => ev.push({ t, f }), b = E.bus, T = DT_T, L = i => T.lines[i], END = T.end, r = mulberry(29);
+    // 足踏みオルガン：リードの鳴る、少しかすれた音。ふいごで音がわずかに揺れる
+    const organ = (w, m, dur, v, bus) => {
+      const c = E.ctx, f = mf(m), end = w + dur + 0.7, lp = c.createBiquadFilter(), g = c.createGain(), lfo = E.osc("sine", 4.6, w, end), lg = c.createGain();
+      lp.type = "lowpass"; lp.frequency.value = Math.min(2800, f * 5); lp.Q.value = 0.5;
+      g.gain.setValueAtTime(0, w); g.gain.linearRampToValueAtTime(0.028 * v, w + 0.16); g.gain.setValueAtTime(0.028 * v, w + Math.max(0.17, dur)); g.gain.linearRampToValueAtTime(0, w + dur + 0.55);
+      lg.gain.value = 0.0025 * v; lfo.connect(lg); lg.connect(g.gain);
+      for (const [type, det, a] of [["sawtooth", -6, 0.55], ["square", 5, 0.4], ["triangle", 1200, 0.2]]) { const o = E.osc(type, f, w, end), og = c.createGain(); o.detune.value = det; og.gain.value = a; o.connect(og); og.connect(lp); }
+      lp.connect(g); g.connect(bus);
+    };
+    const chord = (t0, t1, notes, v, bus = b.org) => add(t0, w => notes.forEach(m => organ(w, m, t1 - t0, v, bus)));
+    // 雪を踏む足音：かかとが沈む低い音と粒のきしみ、つま先へ体重が移って雪が締まる「きゅっ」。左右の足で少し左右に
+    const crunch = (w, v, pan) => {
+      const c = E.ctx, out = c.createGain();
+      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; out.connect(p); p.connect(b.dry); } else out.connect(b.dry);
+      E.noiseHit(w, 0.1, "lowpass", 260, 0.7, 0.09 * v, 0.08, out);
+      for (let i = 0; i < 7; i++) E.noiseHit(w + i * 0.009 + 0.004 * Math.random(), 0.025, "bandpass", 1200 + Math.random() * 2800, 1.5, 0.045 * v * (1 - i * 0.1), 0.02, out);
+      E.noiseHit(w + 0.085, 0.07, "bandpass", 1000 + Math.random() * 350, 7, 0.07 * v, 0.05, out);
+      for (let i = 0; i < 4; i++) E.noiseHit(w + 0.09 + i * 0.012, 0.02, "bandpass", 1800 + Math.random() * 2200, 1.5, 0.03 * v, 0.016, out);
+    };
+    DT_STEPS.forEach((st, k) => { if (st > END + 6) return; const z = DT_Z(st), v = clamp(Math.pow(z / 110, 0.45), 0.08, 1) * (1 - ss(END, END + 6, st)) * (0.85 + 0.3 * r()); add(st, w => crunch(w, v, DT_SIDE(k) * 0.16 * clamp(z / 40, 0, 1))); });
+    // 「気魄」：日が満ちて雪がきらめくあいだ、ときどき高く小さな鈴（ヘ長調の五音）
+    { const NT = [84, 86, 89, 91, 93, 96]; for (let i = 0; i < 12; i++) { const t = L(6).t + 0.3 + i * 0.42 + 0.25 * r(), m = NT[Math.floor(r() * NT.length)], v = 0.1 + 0.08 * r(); add(t, w => E.crystal(w, m, v, b.glint)); } }
+    // 「ああ、自然よ」：うすく和音が入る
+    const tS = L(2).times[3];   // 「自」
+    chord(tS, L(3).t - 0.1, [53, 60, 65, 69], 0.55);
+    // 「父よ」：低い音を一つ
+    chord(L(3).t, L(4).t + 0.2, [41, 53], 0.85);
+    // 長い三行：和音が少しずつ厚くなる
+    const P = [
+      [L(4).t, [50, 57, 62, 65], 0.6], [L(4).t + 2.3, [46, 58, 62, 65], 0.62], [L(4).t + 3.9, [48, 55, 60, 64], 0.64],
+      [L(5).t, [45, 57, 60, 65, 69], 0.68], [L(5).t + 2.3, [43, 58, 62, 65, 70], 0.7], [L(5).t + 3.9, [48, 55, 64, 67, 70], 0.72],
+      [L(6).t, [46, 53, 62, 65, 70, 74], 0.74], [L(6).t + 2.0, [48, 57, 60, 65, 69, 72], 0.76], [L(6).t + 3.3, [48, 58, 64, 67, 70, 72], 0.78]
+    ];
+    P.forEach(([t0, n, v], i) => chord(t0, (P[i + 1] ? P[i + 1][0] : L(7).t - 0.4) - 0.05, n, v));
+    // 最後の二行：同じ旋律を二度。和音はヘ・ニ短・変ロ・ハ・ヘ
+    const tune = (l, v, bus, far) => {
+      const m = l.m, t0 = l.t, notes = DT_MEL.map((n, k) => [t0 + k * m, n]);
+      notes.forEach(([tt, n], k) => add(tt, w => organ(w, n, (k === 11 ? 2.2 : m * 0.92), v, bus)));
+      const H = [[0, [53, 57, 60]], [3, [50, 57, 62]], [6, [46, 58, 62]], [9, [48, 55, 64]], [11, [41, 53, 57, 60]]];
+      H.forEach(([k, n], i) => { const a = t0 + k * m, e = i < H.length - 1 ? t0 + H[i + 1][0] * m : t0 + 11 * m + (far ? 4.2 : 1.6); chord(a, e - 0.04, n, v * 0.55, bus); });
+    };
+    tune(L(7), 0.9, b.org, false);
+    tune(L(8), 0.75, b.far, true);
+    return ev;
+  }
+};
+
+/* ===================== 演目：道程 ===================== */
+{
+  const T = DT_T, r2 = x => +x.toFixed(2), L = i => T.lines[i];
+  const lines = T.lines.map(l => ({ t: r2(l.t), g: l.g, html: l.html, units: l.units, times: l.times, ind: l.ind, gap: l.j === 8 }));
+  POEMS.dotei = {
+    id: "dotei", title: "道程", titleInk: true, author: "高村光太郎", year: "1914", dur: T.dur, fs: 30, reveal: "mora",
+    turn: { t: r2(L(3).t), label: "父よ" },
+    meta: `高村光太郎　1914 年　詩集『道程』（抒情詩社）による　上演 ${Math.floor(T.dur / 60)}:${String(Math.round(T.dur % 60)).padStart(2, "0")}`,
+    aria: "道程の映像。二月の雪の野を真上から見る。ひとりの人が歩き、うしろに足あとの道ができる",
+    lines,
+    groups: [
+      { out: [r2(L(2).t - 0.7), r2(L(2).t - 0.1)], tone: "ink" },
+      { out: [r2(L(4).t - 0.9), r2(L(4).t - 0.25)], tone: "ink" },
+      { out: [r2(L(7).t - 1.0), r2(L(7).t - 0.3)], tone: "ink" },
+      { out: [r2(L(8).t - 1.4), r2(L(8).t - 0.5)], tone: "ink" },
+      { out: [r2(T.end + 4.6), r2(T.end + 5.8)], tone: "ink", pos: { top: "26%", right: "58%" } }
+    ],
+    groupPos: { top: "7%", right: "7%" },
+    titleFade: [3.0, 3.8], credit: [r2(T.end + 6.4), r2(T.end + 7.6)], creditInk: true,
+    creditHTML: "高村光太郎「道程」<small>詩集『道程』（抒情詩社）による<br>映像と音楽は、この詩のためにコードで作りました</small>",
+    cues: [
+      ["文字", "読む速さで、一字ずつ現れます。本文は詩集『道程』の九行で、読点は「ああ、」の一つだけ、句点はありません。詩集では最後の一行だけが次のページの余白に置かれているので、この上演でも最後の一行は、画面の余白の中に一つだけ出します。"],
+      ["映像", "二月の雪の野を、真上から見ます。白い野は、詩集の余白のようにも見えます。ひとりの人が上へ歩きだすと、前は足あとのない白のまま、うしろに足あとが一つずつ残って道になります。「自然よ」で行く手から朝の光がさし、「父よ」で人は立ちどまります。「広大な父よ」でカメラが上がって野の広さが見え、次の行ではカメラが人を真ん中にとらえたまま、ついていきます。「気魄」で日の光が野に満ちて雪がきらめき、最後の二行で遠く引くと、足あとは細い糸になり、行く手は白いままです。"],
+      ["音楽", "雪を踏む足音が拍になります。歩きだす前は風の音だけです。「ああ、自然よ」から足踏みオルガンの和音がうすく入り、「父よ」で足音が止まって低い音が一つ鳴ります。長い三行で和音は少しずつ厚くなり、最後の二行は同じ旋律を二度、二度目は遠く小さく鳴らします。足音は遠ざかって消えます。"]
+    ],
+    reading: [],
+    rights: "作者の高村光太郎は 1956 年に亡くなり、作品は日本でも米国でも著作権の保護期間が終わっています。本文は詩集『道程』（抒情詩社。国立国会図書館所蔵の 1915 年 2 月発行本）によります。旧字体は新字体に改めました。ふりがなは、この上演で付けたものです。",
+    scene: DoteiScene, score: DoteiScore
+  };
+}
 
 /* ===================== 演目のデータ ===================== */
-const PROGRAMS = [{ id: "take" }, { id: "karamatsu" }, { id: "tairyo" }, { id: "shura" }, { id: "iroha" }, ];
+const PROGRAMS = [{ id: "take" }, { id: "karamatsu" }, { id: "tairyo" }, { id: "shura" }, { id: "iroha" }, { id: "dotei" }, ];
 
 /* ===================== 上演の進行 ===================== */
 const $ = id => document.getElementById(id);
@@ -3296,12 +3950,14 @@ function load(id) {
   $("titleText").innerHTML = P.titleHTML || P.title; $("titleAuthor").textContent = P.author;
   titleCard.classList.toggle("ink", !!P.titleInk);
   credit.innerHTML = P.creditHTML;
+  credit.classList.toggle("ink", !!P.creditInk);   // 白い紙の上で終わる頁は、墨の字に（明るい字では読めない）
   // 舞台の上の行
   verse.querySelectorAll(".group").forEach(n => n.remove());
   groupEls = P.groups.map(gr => {
     const d = document.createElement("div"); d.className = "group" + (gr.tone ? " tone-" + gr.tone : "");
     if (P.groupPos && !gr.tone) { d.style.top = P.groupPos.top; d.style.right = P.groupPos.right; }
     if (P.groupPos && gr.tone) { d.style.top = P.groupPos.top; d.style.right = P.groupPos.right; }
+    if (gr.pos) { d.style.top = gr.pos.top; d.style.right = gr.pos.right; }   // この頁だけ別の所に（道程の最後の一行は余白の中に）
     if (P.groupH) d.style.height = P.groupH;   // 字の列の長さを決めて、長い行は折り返す（駝鳥）
     verse.appendChild(d); return d;
   });
@@ -3448,7 +4104,7 @@ function frame() {
 }
 
 resize();
-load(POEMS[location.hash.slice(1)] ? location.hash.slice(1) : "iroha");
+load(POEMS[location.hash.slice(1)] ? location.hash.slice(1) : "dotei");
 requestAnimationFrame(frame);
 
 // 確かめ用：指定の秒の絵を出す（音は鳴らさない）
