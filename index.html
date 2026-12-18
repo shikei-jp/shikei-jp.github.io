@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>詩景 ― 高村光太郎「道程」</title>
-<meta name="description" content="詩に、景色と音を。一編ずつ、その詩のための映像と音楽をコードで仕立てて上演します。第6回は高村光太郎「道程」。二月の雪の野を真上から。歩く人のうしろに、足あとが道になっていく。字の現れる速さで。">
+<title>詩景 ― 山村暮鳥「雲」</title>
+<meta name="description" content="詩に、景色と音を。一編ずつ、その詩のための映像と音楽をコードで仕立てて上演します。第7回は山村暮鳥「雲」と、つづく「おなじく」。春の丘の上で、としよりとこどもが雲をながめている。字の現れる速さで。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="詩景 ― 高村光太郎「道程」">
-<meta property="og:description" content="詩に、景色と音を。一編ずつ、その詩のための映像と音楽をコードで仕立てて上演します。第6回は高村光太郎「道程」。二月の雪の野を真上から。歩く人のうしろに、足あとが道になっていく。字の現れる速さで。">
+<meta property="og:title" content="詩景 ― 山村暮鳥「雲」">
+<meta property="og:description" content="詩に、景色と音を。一編ずつ、その詩のための映像と音楽をコードで仕立てて上演します。第7回は山村暮鳥「雲」と、つづく「おなじく」。春の丘の上で、としよりとこどもが雲をながめている。字の現れる速さで。">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://shikei-jp.github.io/">
-<meta property="og:image" content="https://shikei-jp.github.io/og_dotei.png">
+<meta property="og:image" content="https://shikei-jp.github.io/og_kumo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -3903,9 +3903,666 @@ const DoteiScore = {
     scene: DoteiScene, score: DoteiScore
   };
 }
+/* ===================== 雲：本文と、読む速さの時間 ===================== */
+// 山村暮鳥「雲」と、つづく「おなじく」。詩集『雲』（イデア書院、1925 年 1 月 1 日発行）17・18 ページを画像で確かめた（国立国会図書館デジタルコレクション pid 1016749、25・26 コマ）。
+// 初版の表記は「ゆうゆうと」「のんきそう」。青空文庫（1966 年の全集が底本）は「いういうと」「のんきさう」で、ここでは初版に合わせた。「磐城平」のふりがなも初版のもの。
+const KM_TEXT = [
+  "丘の上で", "としよりと", "こどもと", "うつとりと雲を", "ながめてゐる",
+  "おなじく",
+  "おうい雲よ", "ゆうゆうと", "馬鹿にのんきそうぢやないか", "どこまでゆくんだ",
+  "ずつと<ruby>磐<rt>いは</rt></ruby><ruby>城<rt>き</rt></ruby><ruby>平<rt>たひら</rt></ruby>の方までゆくんか"
+];
+const KM_KANJI = { "丘": 2, "上": 2, "雲": 2, "馬": 1, "鹿": 1, "方": 2 };
+// 行の時間 [出はじめ, 出おわり]。前の詩は、ながめる速さ。後の詩は、話しかける速さ
+const KM_WIN = [[4.4, 6.0], [6.8, 8.0], [8.7, 9.7], [11.0, 13.3], [14.0, 15.8], [19.4, 20.4], [23.4, 26.6], [28.0, 30.0], [31.2, 34.4], [35.8, 37.8], [39.2, 43.4]];
+const KM_GROUP = [0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2];
+const KM_T = (() => {
+  const lines = KM_TEXT.map((html, i) => {
+    const [a, b] = KM_WIN[i], units = verseUnits(html, KM_KANJI), tot = units.reduce((s, u) => s + u.mora, 0), m = (b - a) / tot; let c = a;
+    let times = units.map(u => { const x = c; c += u.mora * m; return x; });
+    if (i === 6) times = [23.4, 23.85, 24.3, 25.7, 26.3];   // 「おうい」と呼んで、声がとどくのを待ってから「雲よ」
+    return { t: a, g: KM_GROUP[i], j: i, html, units, times, end: b };
+  });
+  const end = lines[lines.length - 1].end;
+  return { lines, end, dur: +(end + 13.6).toFixed(2) };
+})();
+
+/* ---- カメラ・雲・しぐさ（絵と音で同じものを使う） ---- */
+// [時刻, 値] の点のあいだを、なめらかに（単調な三次）たどる
+const KM_CURVE = pts => {
+  const n = pts.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
+  for (let i = 0; i < n; i++) m.push(i === 0 || i === n - 1 || d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+  return t => {
+    if (t <= pts[0][0]) return pts[0][1]; if (t >= pts[n - 1][0]) return pts[n - 1][1];
+    let i = 0; while (t > pts[i + 1][0]) i++;
+    const h = pts[i + 1][0] - pts[i][0], u = (t - pts[i][0]) / h, u2 = u * u, u3 = u2 * u;
+    return pts[i][1] * (2 * u3 - 3 * u2 + 1) + h * m[i] * (u3 - 2 * u2 + u) + pts[i + 1][1] * (3 * u2 - 2 * u3) + h * m[i + 1] * (u3 - u2);
+  };
+};
+const KM_CAM = {
+  z: KM_CURVE([[0, 3.15], [4, 3.0], [10, 2.3], [15, 1.5], [22, 1.32], [31, 1.2], [38, 0.84], [46, 0.62], [57, 0.58]]),   // 丘の大きさ
+  x: KM_CURVE([[0, 242], [10, 226], [22, 196], [31, 196], [46, 236], [57, 240]]),                                       // 二人のいる所（画面の横）
+  y: KM_CURVE([[0, 792], [10, 812], [16, 872], [31, 876], [40, 852], [46, 862], [57, 900]]),                            // 足もとの高さ
+  hz: KM_CURVE([[0, 690], [8, 700], [16, 905], [30, 905], [40, 645], [46, 640], [57, 694]]),                            // 水平線の高さ
+  zb: KM_CURVE([[0, 1.2], [16, 1.3], [31, 1.25], [46, 1.0], [57, 0.97]])                                                // 遠景の大きさ
+};
+const KM_CLD = {
+  w: KM_CURVE([[0, 400], [8, 430], [16, 640], [23, 690], [30, 680], [36, 470], [42, 230], [47, 140], [57, 92]]),
+  x: KM_CURVE([[0, 250], [8, 236], [16, 226], [26, 240], [33, 222], [42, 196], [57, 206]]),
+  y: KM_CURVE([[0, 330], [8, 350], [16, 520], [24, 500], [31, 480], [37, 470], [43, 530], [48, 584], [57, 634]])         // 雲のまん中の高さ
+};
+const KM_SHZ = KM_CURVE([[33, 0.9], [38, 1.9], [43, 4.6], [48, 8], [57, 12]]);   // 野にうつる雲の影の、遠さ
+
+/* ===================== 映像：雲 ===================== */
+// 春の昼。丘の上に、としよりとこどもがうしろ姿でいる。向こうは海ぎわの平野と、北へつづく山。
+//   はじめ：二人のすぐうしろ。風に草とたんぽぽがゆれる　「うつとりと雲を」：見上げて、雲が画面いっぱいになる
+//   おなじく：空だけの間　「おうい」：こどもが両手を口にあてて呼ぶ　「ゆうゆうと」：雲の影が丘をすべっていく
+//   「どこまでゆくんだ」：目の高さが上がり、海と野が見えてくる　「ずつと」：雲は北の山の向こうへ小さくなり、こどもが手をふる
+// 作り：雲は、芯になる大きなふくらみの表に中、その表に小さなふくらみを立体で生やし、手前からの「高さ」にして、左上の日の当たり方と、ふくらみどうしが落とす影を計算する。少しずつ形の違う 22 枚を重ねてうつし、ゆっくりわく。下絵は一こまに少しずつ作る（一度に作ると、開いたときに 3.7 秒止まった）。
+const KumoScene = (() => {
+  let R = mulberry(19250101); const W = 540, H = 960, rnd = (a = 0, b = 1) => a + (b - a) * R();
+  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  const rgb = (c, a = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${clamp(a, 0, 1).toFixed(3)})`;
+  const mix = (a, b, u) => [0, 1, 2].map(i => lerp(a[i], b[i], clamp(u, 0, 1)));
+  const HAZE = [214, 228, 230];
+
+  /* ---- むら（なめらかな雑音） ---- */
+  const NT = new Float32Array(65536); { const r = mulberry(77); for (let i = 0; i < 65536; i++) NT[i] = r(); }
+  const vn = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = (yi & 255) << 8, b = ((yi + 1) & 255) << 8, p = xi & 255, q = (xi + 1) & 255;
+    return (NT[a + p] * (1 - u) + NT[a + q] * u) * (1 - v) + (NT[b + p] * (1 - u) + NT[b + q] * u) * v;
+  };
+  const fbm = (x, y, o = 4) => { let s = 0, a = 0.5; for (let i = 0; i < o; i++) { s += a * vn(x, y); const nx = x * 1.62 - y * 1.17 + 13.1; y = x * 1.17 + y * 1.62 + 7.7; x = nx; a *= 0.5; } return s; };
+
+  /* ---- 雲：大きなふくらみの上に中、その上に小、と立体で生やし、日なた・日かげ・落ちる影を計算する ---- */
+  const boxBlur = (src, w, h, r) => {
+    const t = new Float32Array(w * h), o = new Float32Array(w * h), n = 1 / (2 * r + 1);
+    for (let y = 0; y < h; y++) { let s = 0; const q = y * w; for (let x = -r; x <= r; x++) s += src[q + clamp(x, 0, w - 1)]; for (let x = 0; x < w; x++) { t[q + x] = s * n; s += src[q + Math.min(w - 1, x + r + 1)] - src[q + Math.max(0, x - r)]; } }
+    // 縦は、列ごとの和を行の順に進める（とびとびに読むより速い）
+    const S = new Float32Array(w); for (let y = -r; y <= r; y++) { const q = clamp(y, 0, h - 1) * w; for (let x = 0; x < w; x++) S[x] += t[q + x]; }
+    for (let y = 0; y < h; y++) { const q = y * w, a = Math.min(h - 1, y + r + 1) * w, b = Math.max(0, y - r) * w; for (let x = 0; x < w; x++) { o[q + x] = S[x] * n; S[x] += t[a + x] - t[b + x]; } }
+    return o;
+  };
+  // 粗い格子の絵を、なめらかに k 倍へ引きのばす／たて横を半分にちぢめる
+  const upS = (S, sw, sh, k, w, h) => { const o = new Float32Array(w * h), m = sw - 1.001, ik = 1 / k; for (let y = 0; y < h; y++) { const fy = Math.min(sh - 1.001, y * ik), j = fy | 0, v = fy - j, J = j * sw, n0 = y * w; for (let x = 0; x < w; x++) { const fx = Math.min(m, x * ik), i = fx | 0, u = fx - i, p = J + i, a = S[p], c = S[p + sw]; o[n0 + x] = (a + (S[p + 1] - a) * u) * (1 - v) + (c + (S[p + sw + 1] - c) * u) * v; } } return o; };
+  const dnS = (S, w, h) => { const a = w >> 1, b = h >> 1, o = new Float32Array(a * b); for (let y = 0; y < b; y++) for (let x = 0, p = y * 2 * w; x < a; x++, p += 2) o[y * a + x] = (S[p] + S[p + 1] + S[p + w] + S[p + w + 1]) * 0.25; return o; };
+  // 雲の色：かげの青み → 中間 → 日なたの白
+  const RAMP = (() => { const P = [[0, [152, 171, 204]], [0.18, [169, 188, 217]], [0.4, [197, 211, 230]], [0.6, [219, 228, 240]], [0.8, [238, 242, 246]], [0.92, [251, 251, 248]], [1, [255, 253, 247]]], o = new Float32Array(513 * 3); for (let i = 0; i <= 512; i++) { const u = i / 512; let j = 0; while (j < P.length - 2 && u > P[j + 1][0]) j++; const c = mix(P[j][1], P[j + 1][1], (u - P[j][0]) / (P[j + 1][0] - P[j][0])); o.set(c, i * 3); } return o; })();
+  // K: 芯 [横, 縦, 半径, 手前]、o: { sc こまかさの物差し, base 底の高さ, seed, ph 形のうつり, q 画素の細かさ }
+  // 途中で手を止められる形（function*）にして、一こまに少しずつ進める
+  function* cumulus(W0, H0, K, o) {
+    const q = o.q || 1, w = Math.round(W0 * q / 4) * 4, h = Math.round(H0 * q / 4) * 4, N = w * h, sc = o.sc, ph = o.ph || 0, base = o.base;
+    // 1. ふくらみを生やす：芯の表に中、その表に小、さらに小。下側には少なく。
+    //    ふくらみごとに自分の種を持つ（ひと続きの乱数だと、ph で一つ消えただけで、その先が全部べつの雲になる）。ph が進むと、手前の面がゆっくり上へ巻き上がる
+    const grow = (p, n, lo, hi, dn, lv) => {
+      const rd = mulberry(p.s), rr = (a, b) => a + (b - a) * rd(), rot = rr(0, 6.28), th = ph * (0.035 + 0.035 * lv), ct = Math.cos(th), st = Math.sin(th), out = [];
+      for (let i = 0; i < n; i++) {
+        const p1 = rr(0, 6.28), p2 = rr(0, 6.28), uz = lerp(0.98, -0.3, (i + rr(0.2, 0.8)) / n), s = Math.sqrt(Math.max(0, 1 - uz * uz)), an = rot + i * 2.39996 + rr(-0.35, 0.35), k = rr(lo, hi), dd = rr(0.74, 0.94), sk = rd(), id = (rd() * 1e9) | 0;
+        const ax = Math.cos(an) * s, ay = Math.sin(an) * s; if ((p.d0 && ax * p.d0[0] + ay * p.d0[1] + uz * p.d0[2] < -0.05) || (ay > 0.3 && sk < ay * dn)) continue;
+        const w = (0.03 + 0.03 * lv) * Math.sin(ph * 1.1 + p2), dx = ax * Math.cos(w) - ay * Math.sin(w), d1 = ay * Math.cos(w) + ax * Math.sin(w), dy = d1 * ct - uz * st, dz = uz * ct + d1 * st;
+        const r = p.r * k * (1 + 0.08 * Math.sin(ph + p1)) * (ay > 0 ? 1 - 0.25 * ay : 1), d = p.r * dd;
+        out.push({ x: p.x + dx * d, y: p.y + dy * d * 0.96, z: p.z + dz * d, r, b: p.b * k, s: id, lv, d: [dx, dy, dz], d0: [ax, ay, uz] });
+      }
+      return out;
+    };
+    const rd = mulberry(o.seed), L0 = K.map(c => { const a = rd() * 6.28, b = rd() * 6.28; return { x: c[0] + 3 * sc * Math.sin(ph * 0.7 + a), y: c[1] - 4 * sc * Math.sin(ph * 0.6 + b), z: c[3] || 0, r: c[2] * (1 + 0.025 * Math.sin(ph * 0.8 + a)), b: c[2], s: (rd() * 1e9) | 0, lv: 0 }; }), L1 = [], L2 = [], L3 = [];
+    for (const p of L0) L1.push(...grow(p, Math.round(7 + p.b / (12 * sc)), 0.34, 0.6, 0.75, 1));
+    for (const p of L1) if (p.b > 9 * sc) L2.push(...grow(p, 11, 0.28, 0.5, 0.6, 2));
+    for (const p of L2) if (p.b > 8 * sc) L3.push(...grow(p, 8, 0.3, 0.5, 0.5, 3));
+    yield;
+    // 2. まん丸に見えないように、位置を少しゆがめる（4 画素おきに計算して引きのばす）。こまかな起伏と底の高さも一緒に。
+    //    これらは ph で変わらないので、同じ雲の別の形を作るときは C から使い回す
+    const qw = w / 4, qh = h / 4, hw = w / 2, hh = h / 2, C = o.C || {};
+    if (!C.X) {
+      let X = new Float32Array(qw * qh), Y = new Float32Array(qw * qh); const f1 = 1 / (62 * sc), f2 = 1 / (19 * sc);
+      for (let j = 0; j < qh; j++) for (let i = 0; i < qw; i++) { const x = i * 4 / q, y = j * 4 / q, n = j * qw + i, a = x * 0.83 + y * 0.56, b = y * 0.83 - x * 0.56; X[n] = ((vn(a * f1 + 3, b * f1 + o.seed) - 0.5) * 17 + (vn(a * f2 + 40, b * f2) - 0.5) * 3.4) * sc; Y[n] = ((vn(a * f1 + 70, b * f1 + 9) - 0.5) * 15 + (vn(a * f2, b * f2 + 80) - 0.5) * 3.4) * sc; }
+      yield; X = upS(X, qw, qh, 4, w, h); yield; Y = upS(Y, qw, qh, 4, w, h); yield;
+      const RL = new Float32Array(N), a1 = 1 / (13 * sc), a2 = 1 / (6.4 * sc);
+      for (let j = 0, n = 0; j < h; j++) { const y = j / q; for (let i = 0; i < w; i++, n++) { const xx = X[n] += i / q, yy = Y[n] += y, a = xx * 0.956 + yy * 0.292, b = yy * 0.956 - xx * 0.292, c = xx * 0.788 - yy * 0.616, d = yy * 0.788 + xx * 0.616; RL[n] = (2.8 * Math.abs(2 * vn(a * a1, b * a1 + 7) - 1) + 1.2 * Math.abs(2 * vn(c * a2 + 5, d * a2) - 1)) * sc; } if (j % 40 === 39) yield; }
+      C.by = new Float32Array(w); for (let i = 0; i < w; i++) { const x = i / q; C.by[i] = base + (vn(x / (88 * sc), o.seed + 5) - 0.5) * 20 * sc + (vn(x / (27 * sc), o.seed + 9) - 0.5) * 8 * sc; }
+      C.X = X; C.Y = Y; C.RL = RL; yield;
+    }
+    const { X, Y, RL, by } = C;
+    // 3. 手前からの高さ Z と、ふちからの深さ E。ふくらみどうしは、なめらかにつなぐ。すっかりかくれる物は飛ばす
+    const TB = 600, hz = new Float32Array(TB + 2), he = new Float32Array(TB + 2); for (let i = 0; i <= TB + 1; i++) { const u = Math.sqrt(i / TB * 1.44); hz[i] = u < 0.97 ? Math.sqrt(1 - u * u) : 0.243 - 4 * (u - 0.97); he[i] = 1 - u; }
+    const FL = -46 * sc, Z = new Float32Array(N).fill(FL), E = new Float32Array(N).fill(-99); let cost = 0;
+    for (const L of [L0, L1, L2, L3]) for (const p of L) {
+      const pr = p.r, pz = p.z; if (p.lv) { const at = (x, y, m, ed) => { const a = Math.round((p.x + x * pr) * q), b = Math.round((p.y + y * pr) * q); return a >= 0 && b >= 0 && a < w && b < h && Z[b * w + a] > pz + pr * m && E[b * w + a] > pr * ed; }; let hid = at(0, 0, 1.3, 1); for (let k = 0; k < 8 && hid; k++) { const c = Math.cos(k * 0.785), s = Math.sin(k * 0.785); hid = at(c * 0.62, s * 0.62, 1.1, 0.6) && at(c * 1.12, s * 1.12, 0.2, 0.15); } if (hid) continue; }
+      const R1 = pr * 1.2, m = R1 + 10 * sc, x0 = Math.max(0, Math.floor((p.x - m) * q)), x1 = Math.min(w - 1, Math.ceil((p.x + m) * q)), y0 = Math.max(0, Math.floor((p.y - m) * q)), y1 = Math.min(h - 1, Math.ceil((p.y + m) * q)), k = pr * (p.lv ? 0.42 : 0.5), ik = 1 / k, ke = pr * 0.3, R2 = R1 * R1, it = TB / (1.44 * pr * pr);
+      for (let j = y0; j <= y1; j++) for (let n = j * w + x0, e1 = j * w + x1; n <= e1; n++) {
+        const dx = X[n] - p.x, dy = Y[n] - p.y, d2 = dx * dx + dy * dy; if (d2 > R2) continue;
+        const ti = (d2 * it) | 0, z = pz + pr * hz[ti], a = Z[n], dl = z - a, e = pr * he[ti];
+        if (dl > k) Z[n] = z; else if (dl > -k) { const c = (k - (dl < 0 ? -dl : dl)) * ik; Z[n] = (dl > 0 ? z : a) + c * c * k * 0.25; }
+        const de = e - E[n]; if (de > ke) E[n] = e; else if (de > -ke) { const c = 1 - (de < 0 ? -de : de) / ke; E[n] = (de > 0 ? e : E[n]) + c * c * ke * 0.25; }   // りんかくも、玉をならべたように見えないようにつなぐ
+      }
+      cost += (x1 - x0) * (y1 - y0); if (cost > 250000) { cost = 0; yield; }
+    }
+    yield;
+    // 4. 底は平らに。底へ向かって丸く入りこむ
+    const Rb = 74 * sc;
+    for (let j = 0; j < h; j++) { const y = j / q, lo = y > base - Rb - 20 * sc; for (let i = 0, n = j * w; i < w; i++, n++) { if (E[n] < -50) continue; if (lo) { const d = by[i] - y, f = clamp(d / Rb, 0, 1); Z[n] -= Rb * 0.9 * (1 - Math.sqrt(Math.max(0, 1 - (1 - f) * (1 - f)))); E[n] = Math.min(E[n], d * 0.9); if (E[n] < 0) Z[n] = Math.max(FL, Z[n] + E[n] * 2); } if (E[n] > -6) Z[n] += RL[n]; } if (j % 96 === 95) yield; }   // 5. こまかな起伏も、ここで足す
+    const bl = (s, a, b, r) => boxBlur(boxBlur(s, a, b, Math.max(1, Math.round(r))), a, b, Math.max(1, Math.round(r)));
+    const Z1 = bl(Z, w, h, 1.1 * sc * q); yield;
+    const zh = dnS(Z, w, h), Z2 = bl(zh, hw, hh, 2.5 * sc * q); yield; const zq = dnS(Z2, hw, hh), Z3 = bl(zq, qw, qh, 3.75 * sc * q), Z4 = bl(Z3, qw, qh, 8.5 * sc * q); yield;
+    // 6. 日の当たり方：日は左上、少し手前。大きな形ほど粗い格子で
+    const LX = -0.52, LY = -0.69, LZ = 0.5, lamb = (S, a, b, r, g, up) => { const o1 = new Float32Array(a * b), o2 = up && new Float32Array(a * b); r = Math.max(1, Math.round(r)); g /= 2 * r; for (let j = 0; j < b; j++) { const c = Math.max(0, j - r) * a, d = Math.min(b - 1, j + r) * a; for (let i = 0; i < a; i++) { const gx = (S[j * a + Math.min(a - 1, i + r)] - S[j * a + Math.max(0, i - r)]) * g, gy = (S[d + i] - S[c + i]) * g, l = 1 / Math.sqrt(gx * gx + gy * gy + 1); o1[j * a + i] = (LZ - gx * LX - gy * LY) * l; if (up) o2[j * a + i] = gy * l; } } return [o1, o2]; };
+    const d1 = lamb(Z1, w, h, 1, q)[0]; yield; const [l2, hs] = lamb(Z2, hw, hh, 1.5 * sc * q, q / 2, true); yield;
+    const l3 = upS(lamb(Z3, qw, qh, 2 * sc * q, q / 4)[0], qw, qh, 2, hw, hh), l4 = upS(lamb(Z4, qw, qh, 4 * sc * q, q / 4 * 1.5)[0], qw, qh, 2, hw, hh), u3 = upS(Z3, qw, qh, 2, hw, hh); yield;
+    // 7. ほかのふくらみが落とす影（半分の細かさで、日の方へさかのぼって調べる）
+    let SH = new Float32Array(hw * hh); { const st = [4, 8, 13, 20, 29, 40, 54, 72, 96, 126].map(s => [s * sc, Math.round(-0.31 * s * sc * q), Math.round(-0.39 * s * sc * q), 1 / (0.5 * s * sc + 5 * sc)]); for (let j = 0; j < hh; j++) { for (let i = 0; i < hw; i++) { if (E[j * 2 * w + i * 2] < -8) continue; const z = Z2[j * hw + i] + 2 * sc; let oc = 0; for (const s of st) { const a = i + s[1], b = j + s[2]; if (a < 0 || b < 0) break; const v = (Z2[b * hw + a] - z - 0.62 * s[0]) * s[3]; if (v > oc) oc = v; } SH[j * hw + i] = oc < 1 ? oc : 1; } if (j % 80 === 79) yield; } }
+    SH = bl(SH, hw, hh, 1.6 * sc * q); yield;
+    // 8. 明るさ：大きな形の日なた・日かげ F を先に決め、こまかな起伏はその境目でいちばん効かせる
+    let F0 = new Float32Array(hw * hh), GN = new Float32Array(hw * hh);
+    for (let j = 0, n = 0; j < hh; j++) { const v = clamp(j * 2 / q / base, 0, 1.05), vF = 0.12 * (1 - v) - 0.34 * ss(0.62, 1, v) + 0.03; for (let i = 0; i < hw; i++, n++) { const F = vF + 0.3 * l3[n] + 0.34 * l4[n] + 0.24 * l2[n] - 0.34 * SH[n], gn = 0.5 + 0.8 * Math.max(0, 1 - Math.abs(clamp(F, 0, 1) - 0.5) * 1.5); GN[n] = gn; F0[n] = F + gn * (0.2 * (l2[n] - l3[n]) - 0.24 * l2[n] + 0.1 * clamp((Z2[n] - u3[n]) / (16 * sc), -1, 1)); } }
+    yield; F0 = upS(F0, hw, hh, 2, w, h); yield; GN = upS(GN, hw, hh, 2, w, h); yield; const U2 = upS(Z2, hw, hh, 2, w, h); yield; const SK = upS(hs, hw, hh, 2, w, h); yield;
+    const LT = new Float32Array(N), k7 = 1 / (7 * sc);
+    for (let j = 0, n = 0; j < h; j++) { const out = lerp(0.8, 0.34, ss(0.7, 0.95, j / q / base)); for (let i = 0; i < w; i++, n++) { if (E[n] < 0) { LT[n] = out; continue; } const cb = (Z1[n] - U2[n]) * k7, f = F0[n] + GN[n] * (0.24 * d1[n] + 0.08 * (cb > 1 ? 1 : cb < -1 ? -1 : cb)); let u = (f - 0.24) / 0.38; u = u < 0 ? 0 : u > 1 ? 1 : u; let l = (f - 0.02) / 1.02; l = l < 0 ? 0 : l > 1 ? 1 : l; LT[n] = 0.46 * u * u * (3 - 2 * u) + 0.54 * l; } if (j % 128 === 127) yield; }
+    const LB = upS(bl(dnS(LT, w, h), hw, hh, 2.6 * sc * q), hw, hh, 2, w, h); yield;   // 雲の中でちらばる光：まわりの明るさが、しみ出してくる
+    // 9. 色
+    const c = mk(w, h), g = c.getContext("2d"), im = g.createImageData(w, h), D = im.data, SC = o.sct === undefined ? 0.4 : o.sct;
+    for (let j = 0; j < h; j++) {
+      const y = j / q, low = ss(base - 95 * sc, base - 8 * sc, y), soft = lerp(2.4, 13, low) * sc;
+      for (let i = 0, n = j * w; i < w; i++, n++) {
+        const e = E[n]; if (e < 0) continue; let al = 1;
+        if (e < 36 * sc) { const x = i / q, fl = fbm((x * 0.9 + y * 0.43) / (26 * sc) + o.seed, (y * 0.9 - x * 0.43) / (17 * sc), 3); al = ss(0, soft, e - (2 + 16 * low) * sc * Math.max(0, fl - 0.34)); if (al < 0.004) continue; }
+        let lit = LT[n] + (LB[n] - LT[n]) * SC; if (al < 1 && lit < 0.7) lit += (0.7 - lit) * (1 - al) * 0.8 * (1 - low);   // 上のうすいふちは、日がすける
+        const r = ((lit < 1 ? lit : 1) * 512 | 0) * 3, sh = Math.max(0, 1 - lit * 1.6), k = 1 - 0.06 * sh * SK[n], b = sh * low * 0.1, p = n * 4;   // かげの中も、空を向いた面は明るく、底は地の照り返し
+        D[p] = RAMP[r] * (k + b * 1.1); D[p + 1] = RAMP[r + 1] * (k + b); D[p + 2] = RAMP[r + 2] * (k * 0.35 + 0.65 + b * 0.5); D[p + 3] = 255 * al;
+      }
+      if (j % 48 === 47) yield;
+    }
+    g.putImageData(im, 0, 0); return c;
+  }
+  const CW = 1000, CH = 640;
+  // 芯 [横, 縦, 半径, 手前]：中ほどにふっくらした高い頂、左の肩、右の二つ目（三角の山に見えないように）。手前の列が底をつくる
+  const MAIN = [[470, 350, 150, -16], [462, 212, 112, -24], [560, 280, 92, -30], [356, 330, 100, 2], [258, 396, 106, 4], [236, 316, 70, -24], [150, 466, 66, 12], [82, 504, 32, 0],
+    [246, 480, 72, 34], [346, 468, 96, 66], [474, 474, 106, 92], [610, 468, 104, 80], [722, 472, 88, 44], [716, 366, 108, 0], [722, 266, 84, -26], [804, 352, 74, -20], [842, 440, 84, 16], [912, 486, 52, 6], [960, 512, 26, 0]];
+  // 遠くの小さな雲：五つとも別の形 [幅, 高さ, 芯, こまかさなど]
+  const SM = [[380, 170, [[64, 124, 22, 0], [104, 108, 34, 6], [168, 98, 46, 0], [152, 66, 32, -8], [226, 106, 40, 8], [218, 74, 26, -6], [282, 122, 26, 2], [316, 132, 14, 0]], { sc: 0.36, base: 142, seed: 8 }],
+    [380, 150, [[58, 107, 18, 0], [96, 96, 28, 4], [150, 100, 30, 8], [214, 84, 40, 0], [236, 56, 26, -8], [276, 94, 32, 6], [317, 111, 17, 0], [338, 117, 9, 0]], { sc: 0.33, base: 124, seed: 23 }],
+    [300, 110, [[43, 77, 13, 0], [70, 70, 20, 2], [116, 62, 27, 0], [104, 44, 17, -5], [160, 70, 22, 3], [196, 75, 18, 0], [250, 82, 9, 0]], { sc: 0.28, base: 88, seed: 17 }],
+    [260, 100, [[48, 73, 12, 0], [74, 64, 22, 2], [112, 70, 20, 5], [146, 56, 24, 0], [156, 38, 14, -4], [180, 69, 18, 2], [222, 76, 8, 0]], { sc: 0.26, base: 82, seed: 41 }],
+    [230, 80, [[39, 57, 11, 0], [62, 52, 17, 2], [98, 46, 21, 0], [134, 54, 16, 3], [157, 57, 13, 0], [200, 62, 6, 0]], { sc: 0.23, base: 66, seed: 5 }]];
+  const NK = 22, KP = KM_T.dur / (NK - 1), KEY = [];   // 少しずつ形の違う 22 枚。KP 秒ごとに、次の形へうつしていく（八枚では、うつる途中でりんかくが二重に見えた）
+  let TMP = null;
+  function mainCloud(t, live) {   // 二枚を足し合わせて一枚にする（すけないように、足し算で）
+    const u = clamp(t / KP, 0, NK - 1.0001), i = Math.floor(u); let f = u - i, a = KEY[i], b = KEY[i + 1];
+    if (!a) { for (let k = i; k >= 0 && !a; k--) a = KEY[k]; for (let k = 0; k < NK && !a; k++) a = KEY[k]; }   // まだ作っている途中なら、できている形で代わりをする
+    if (!b) f = 0; else if (live) f *= ss(0, 900, performance.now() - b.at);
+    if (f <= 0.001) return a.c;
+    const w = a.c.width, h = a.c.height; if (!TMP) TMP = mk(w, h);
+    const g = TMP.getContext("2d"); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, w, h);
+    g.globalAlpha = 1 - f; g.drawImage(a.c, 0, 0); g.globalCompositeOperation = "lighter"; g.globalAlpha = f; g.drawImage(b.c, 0, 0); return TMP;
+  }
+
+  let A = null;   // 一度だけ描く下絵
+  /* ---- 遠景：海ぎわの平野と、北へつづく山 ---- */
+  // 地面の点 (X, Z) を遠近法で写す。水平線を 0 とし、下へ d = 300 / Z
+  const LW = 800, LH = 420, LD = 2.2, VX = 396;
+  const gp = (X, Z) => [VX + X * 300 / Z, 300 / Z];
+  const coast = Z => 0.62 + 0.22 * Math.sin(Z * 0.9 + 0.4) + 0.09 * Math.sin(Z * 2.3) - 0.03 * Z - 0.08 * Math.max(0, Z - 8);
+  function* land() {
+    const up = 70, c = mk(LW * LD, (LH + up) * LD), g = c.getContext("2d"); g.scale(LD, LD); g.translate(0, up);
+    const hz = (col, Z) => mix(col, HAZE, 1 - Math.exp(-Math.max(0, Z - 0.9) * 0.085));
+    // 海
+    { const k = 0.7, x0 = 330, w = Math.round((LW - x0) * k), h = Math.round(LH * k), e = mk(w, h), eg = e.getContext("2d"), im = eg.createImageData(w, h), SG = [[0, [186, 212, 220]], [0.06, [146, 188, 204]], [0.3, [98, 156, 182]], [1, [66, 128, 160]]];
+      for (let j = 0; j < h; j++) {
+        const d = (j + 0.5) / k, Z = 300 / d, u = d / LH; let s = 0; while (s < 2 && u > SG[s + 1][0]) s++; const b = mix(SG[s][1], SG[s + 1][1], (u - SG[s][0]) / (SG[s + 1][0] - SG[s][0])), cz = coast(Z), far = ss(16, 5, Z);
+        for (let i = 0; i < w; i++) { const X = (x0 + (i + 0.5) / k - VX) / d, c = X - cz, sh = 0.62 * Math.exp(-Math.max(0, c) / 0.2) * far, n = (fbm(X * 0.8 + 3, Math.log(Z) * 7 + X * 0.5, 3) - 0.44) * 0.5 * far, p = (j * w + i) * 4; for (let q = 0; q < 3; q++) im.data[p + q] = lerp(lerp(b[q], [148, 206, 200][q], sh), n > 0 ? [206, 230, 232][q] : [40, 98, 140][q], Math.min(0.4, Math.abs(n))); im.data[p + 3] = 255; }
+        if (j % 80 === 79) yield;
+      }
+      eg.putImageData(im, 0, 0); g.drawImage(e, x0, 0, LW - x0, LH); }
+    for (let i = 0; i < 1500; i++) {
+      const Z = 1 / (0.04 + Math.pow(R(), 1.4)), d = 300 / Z, x = rnd(330, LW), l = rnd(4, 30) * (0.2 + d / 200);
+      g.fillStyle = R() < 0.6 ? rgb([222, 238, 238], 0.05 + 0.16 * R()) : rgb([40, 98, 136], 0.05 + 0.1 * R()); g.beginPath(); g.ellipse(x, d, l, 0.25 + d * 0.005, 0, 0, 7); g.fill(); if (i % 300 === 299) yield;
+    }
+    // 山なみ：遠いほど空の色に近い。海へ向かって低くなる
+    const ridge = function* (h0, seed, col, xe, rough, con) {
+      const k = 1.7, w = Math.ceil((xe + 5) * k), H0 = h0 * 1.15, h = Math.ceil((H0 + 3) * k), e = mk(w, h), eg = e.getContext("2d"), im = eg.createImageData(w, h), D = im.data, low = mix(col, HAZE, 0.62);
+      const yat = x => { const u = clamp(1 - x / xe, 0, 1); return -h0 * Math.pow(u, 0.55) * (0.45 + 0.9 * fbm(x / rough + seed, seed, 4)) * ss(0, 0.16, u); }, top = []; for (let i = 0; i < w; i++) top.push(yat(i / k - 5));
+      // 尾根は、てっぺんから手前へ枝分かれしながら下りてくる。v は、てっぺんからの深さ
+      const hh = (x, v) => { const a = x + 34 * (vn(x / 46 + seed, v * 1.3 + 2) - 0.5) * (0.3 + v), rd = (f, g2, o) => 1 - Math.abs(2 * vn(a * f + o, v * g2 + seed) - 1); return 13 * rd(1 / 30, 0.7, 0) + 6.5 * rd(1 / 13, 1.5, 40) + 2.6 * rd(1 / 5.6, 3, 80); };
+      for (let j = 0; j < h; j++) {
+        const y = (j + 0.5) / k - H0;
+        for (let i = 0; i < w; i++) {
+          const al = clamp((y - top[i]) * k + 0.5, 0, 1) * (1 - ss(0, 2.4, y)); if (al <= 0) continue;
+          const x = i / k - 5, v = clamp((y - top[i]) / (3 - top[i]), 0, 1), s = clamp((hh(x + 0.9, v) - hh(x - 0.9, v)) * 0.62, -1, 1) * con * (1 - 0.7 * v), b = clamp((y + h0) / (h0 + 3), 0, 1), gr = 1 + 0.05 * (vn(x * 1.3, y * 1.6) - 0.5), p = (j * w + i) * 4, m = s > 0 ? [246, 244, 226] : [64, 98, 128], a = Math.abs(s) * (s > 0 ? 0.36 : 0.42);
+          for (let q = 0; q < 3; q++) D[p + q] = lerp(lerp(col[q], low[q], b), m[q], a) * gr; D[p + 3] = 255 * al;
+        }
+        if (j % 40 === 39) yield;
+      }
+      eg.putImageData(im, 0, 0); g.drawImage(e, -5, -H0, w / k, h / k); yield;
+    };
+    yield* ridge(62, 3.1, [166, 192, 208], 560, 70, 0.5); yield* ridge(50, 8.4, [134, 170, 188], 486, 52, 0.66); yield* ridge(34, 15.2, [112, 152, 158], 440, 36, 0.8);
+    for (const xe of [560, 486, 440]) for (let x = 0; x < xe; x += 3.2) for (let i = 0; i < 4; i++) R();   // 乱数を送る（田畑のならびが、いまの形になる所まで）
+    // 平野
+    g.save(); g.beginPath(); g.moveTo(-5, 0); for (let Z = 600; Z >= 0.7; Z *= 0.985) { const [x, d] = gp(coast(Z), Z); g.lineTo(x, d); } g.lineTo(-5, LH + 5); g.closePath(); g.clip();
+    { const q = g.createLinearGradient(0, 0, 0, LH); for (let i = 0; i <= 10; i++) q.addColorStop(i / 10, rgb(hz([148, 178, 112], 300 / (4 + i * 41)))); g.fillStyle = q; g.fillRect(-5, -2, LW, LH + 4); }
+    // 田と畑：春の、麦の緑・菜の花・まだ水のない田・れんげ。あぜは、ゆるく曲げる（まっすぐにそろうと、れんがに見えた）
+    const CR = [[128, 168, 92], [148, 184, 104], [112, 154, 88], [232, 208, 92], [236, 214, 108], [176, 152, 116], [160, 140, 108], [196, 178, 134], [206, 158, 178], [158, 188, 122]];
+    const wp = (X, Z) => gp(X + 0.11 * Math.sin(Z * 1.5 + 0.6), Z * (1 + 0.1 * Math.sin(X / Z * 1.5 + 0.7) + 0.05 * Math.sin(X / Z * 4.1 + Math.log(Z) * 3)));
+    for (let Z = 17; Z > 0.66; Z *= 0.925) {
+      const z1 = Z * 1.081, zm = Z * 1.04; let X = -1.6 * Z - 1.4;
+      while (X < coast(Z) + 0.2) {
+        const w = rnd(0.16, 0.52) * (1 + Z * 0.06), a = X + 0.012, b = X + w - 0.012;
+        if (R() < 0.86) {
+          const col = hz(mix(CR[Math.floor(fbm(X * 0.9 + 9, Z * 0.7, 2) * 11 + R() * 5) % CR.length], [150, 180, 112], 0.25), Z), xm = (a + b) / 2;
+          g.beginPath(); [[a, Z * 1.006], [xm, Z * 1.006], [b, Z * 1.006], [b + 0.01, zm], [b + 0.02, z1 * 0.996], [xm + 0.02, z1 * 0.996], [a + 0.02, z1 * 0.996], [a + 0.01, zm]].forEach((p, i) => { const q = wp(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = rgb(col, 0.92); g.fill();
+          if (Z < 5) { const rows = Math.round(w * 26); g.strokeStyle = rgb(mix(col, [70, 92, 60], 0.5), 0.26 * (1 - ss(2, 5, Z))); g.lineWidth = 0.5; g.beginPath(); for (let q = 1; q < rows; q++) { const p0 = wp(a + (b - a) * q / rows, Z * 1.006), p1 = wp(a + (b - a) * q / rows + 0.02, z1 * 0.996); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); } g.stroke(); }
+        }
+        X += w;
+      }
+      yield;
+    }
+    // 帯のように曲がる物（川・道）：中心の線 f(u) と幅
+    const strip = (f, wf) => { const l = [], r = []; for (let i = 0; i <= 120; i++) { const u = i / 120, [X, Z] = f(u), w = wf(u); l.push(gp(X, Z - w * 1.1)); r.push(gp(X + w * 0.6, Z + w * 1.1)); } return l.concat(r.reverse()); };
+    const band = (f, wf, col, a) => { g.beginPath(); strip(f, wf).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = rgb(col, a); g.fill(); };
+    // 川：山から海へ、光りながら曲がる
+    const rv = u => [lerp(-3.4, coast(1.9) + 0.1, Math.pow(u, 0.9)) + 0.32 * Math.sin(u * 8.5), 1.75 + 6.2 * Math.pow(1 - u, 1.5) + 0.3 * Math.sin(u * 13)];
+    for (const [wd, col, a] of [[1.5, [120, 144, 92], 0.7], [1, [190, 218, 226], 1], [0.4, [236, 246, 246], 0.65]]) band(rv, u => 0.04 * wd * (0.6 + 0.7 * u), col, a);
+    // 野の道：丘のふもとから、村をぬけて北へ
+    const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [e, f] = P[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) c = !c; } return c; }, RV = strip(rv, u => 0.06 * (0.6 + 0.7 * u)), RM = strip(rv, u => 0.03 * (0.6 + 0.7 * u));
+    band(u => [lerp(-0.12, -0.5, u) + 0.22 * Math.sin(u * 7 + 0.4) * (0.4 + u), 0.85 + 8.5 * Math.pow(u, 1.7)], u => 0.013 * (1 + u), [222, 208, 172], 0.85); yield;
+    // 木立と、わら屋根の家
+    const items = [];
+    for (let i = 0; i < 560; i++) { const Z = 1 / lerp(0.05, 1.15, Math.pow(R(), 0.9)), X = rnd(-2.2 * Math.sqrt(Z) - 0.8, coast(Z) - 0.08); if (fbm(X * 1.3 + 4, Z * 0.8 + 2, 3) > 0.47) items.push([X, Z, 0]); }
+    for (let i = 0; i < 46; i++) { const Z = rnd(1.15, 6.5), X = rnd(-1.5 * Math.sqrt(Z), coast(Z) - 0.25); items.push([X, Z, 1]); }
+    for (let i = 0; i < 90; i++) { const Z = 1 / rnd(0.07, 1.1); items.push([coast(Z) - rnd(0.05, 0.11), Z, 2]); }   // 浜の松
+    items.sort((a, b) => b[1] - a[1]); let cnt = 0;
+    for (const [X, Z, k] of items) {
+      const [x, d] = gp(X, Z), s = 14 / Z; if (++cnt % 60 === 0) yield;
+      if (k === 1) {
+        if ([-0.42, 0, 0.42].some(o => inP(RV, x + o * s, d) || inP(RV, x + o * s, d - 0.12 * s))) continue;   // 川の上には家を建てない
+        const w = s * 0.9, h = s * 0.42; g.fillStyle = rgb(hz([216, 204, 180], Z)); g.fillRect(x - w * 0.42, d - h * 0.8, w * 0.84, h * 0.8); g.fillStyle = rgb(hz([88, 74, 60], Z)); g.fillRect(x - w * 0.12, d - h * 0.6, w * 0.2, h * 0.6);
+        g.fillStyle = rgb(hz([150, 124, 84], Z)); g.beginPath(); g.moveTo(x - w * 0.6, d - h * 0.7); g.lineTo(x - w * 0.3, d - h * 2); g.lineTo(x + w * 0.3, d - h * 2); g.lineTo(x + w * 0.6, d - h * 0.7); g.closePath(); g.fill();
+        g.fillStyle = rgb(hz([116, 94, 66], Z), 0.6); g.beginPath(); g.moveTo(x + w * 0.1, d - h * 2); g.lineTo(x + w * 0.3, d - h * 2); g.lineTo(x + w * 0.6, d - h * 0.7); g.lineTo(x + w * 0.2, d - h * 0.7); g.closePath(); g.fill(); continue;
+      }
+      const col = k === 2 ? [66, 104, 78] : [88, 128, 74], n = Z > 6 ? 4 : 12; if (k ? [0, 0.3, 0.6].some(o => inP(RV, x - 0.3 * s, d - o * s) || inP(RV, x + 0.3 * s, d - o * s)) : inP(RM, x, d)) { for (let q = 0; q < n * 3; q++) R(); continue; }   // 川のまん中と川口には木を植えない（乱数は同じ数だけ送る）
+      g.fillStyle = rgb(mix(col, [40, 60, 70], 0.4), 0.28); g.beginPath(); g.ellipse(x + s * 0.3, d, s * 0.6, s * 0.12, 0, 0, 7); g.fill();
+      for (let q = 0; q < n; q++) { const u = q / n, px = x + rnd(-0.45, 0.45) * s, py = d - s * (0.15 + 0.55 * u) + rnd(-0.08, 0.08) * s; g.fillStyle = rgb(hz(mix(mix(col, [42, 66, 62], 0.45), mix(col, [214, 222, 130], 0.5), u + rnd(-0.2, 0.2) - 0.3 * (px - x) / s), Z), 0.92); g.beginPath(); g.ellipse(px, py, s * 0.2, s * 0.15, 0, 0, 7); g.fill(); }
+    }
+    g.restore();
+    // 浜と、寄せる波のふち
+    const mouth = () => {   // 川口：砂浜を切って、波のふちまで流れ出る。先はすこしひろがる
+      g.save(); g.beginPath(); const E = []; for (let Z = 3; Z >= 1.2; Z *= 0.985) { const [x, d] = gp(coast(Z) - 0.16, Z), q = gp(coast(Z) + 0.056 + 0.012 * Math.sin(Z * 21), Z); g.lineTo(x, d); E.push(q); } E.reverse().forEach(p => g.lineTo(...p)); g.closePath(); g.clip();
+      const wide = u => (0.6 + 0.7 * u) * (1 + 0.9 * ss(0.9, 0.985, u)), on = (X0, X1) => { const a = gp(coast(1.9) + X0, 1.9), b = gp(coast(1.9) + X1, 1.9), q = g.createLinearGradient(a[0], 0, b[0], 0); return q; };
+      for (const [wd, col, a] of [[1.4, [204, 190, 154], 0.9], [1, [190, 218, 226], 1], [0.4, [236, 246, 246], 0.65]]) {
+        const q = on(-0.1, -0.03); q.addColorStop(0, rgb(col, wd > 1 ? 0 : a)); q.addColorStop(1, rgb(col, a)); g.beginPath(); strip(rv, u => 0.04 * wd * wide(u)).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = q; g.fill();
+      }
+      g.restore();
+    };
+    for (const [off, wd, col, a] of [[0, 0.07, [232, 220, 188], 1], [0.055, 0.022, [250, 252, 248], 0.9]]) {
+      if (off) mouth();
+      const P = [], Q = []; for (let Z = 40; Z >= 0.7; Z *= 0.985) { const o = off + (off ? 0.012 * Math.sin(Z * 21) : 0); P.push(gp(coast(Z) + o - wd / 2, Z)); Q.push(gp(coast(Z) + o + wd / 2, Z)); }
+      g.beginPath(); P.concat(Q.reverse()).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = rgb(col, a); g.fill();
+    }
+    // 水平線の霞
+    { const q = g.createLinearGradient(0, -26, 0, 46); q.addColorStop(0, rgb(HAZE, 0)); q.addColorStop(0.42, rgb(HAZE, 0.62)); q.addColorStop(1, rgb(HAZE, 0)); g.fillStyle = q; g.fillRect(0, -26, LW, 72); }
+    return { c, up };
+  }
+  // 沖の帆かけ舟 [X, Z, ゆれのずれ]
+  const BOATS = [[1.6, 2.9, 0], [2.95, 4.6, 1.7], [2.05, 6.6, 3.1]];
+  function boat(g, x, y, s, t, p) {
+    g.save(); g.translate(x, y); g.fillStyle = "rgba(240,248,246,0.35)"; g.fillRect(-s * 0.3, s * 0.06, s * 0.6, s * 0.5); g.rotate(0.03 * Math.sin(t * 1.1 + p));
+    const q = g.createLinearGradient(-s * 0.34, 0, s * 0.34, 0); q.addColorStop(0, "rgb(255,253,244)"); q.addColorStop(1, "rgb(206,212,214)"); g.fillStyle = q; g.beginPath(); g.moveTo(-s * 0.3, -s * 1.12); g.lineTo(s * 0.3, -s * 1.12); g.quadraticCurveTo(s * 0.42, -s * 0.6, s * 0.33, -s * 0.16); g.lineTo(-s * 0.33, -s * 0.16); g.quadraticCurveTo(-s * 0.26, -s * 0.6, -s * 0.3, -s * 1.12); g.fill();
+    g.strokeStyle = "rgba(120,130,140,0.45)"; g.lineWidth = s * 0.03; for (const u of [-0.1, 0.12]) { g.beginPath(); g.moveTo(u * s, -s * 1.1); g.lineTo(u * s * 1.2, -s * 0.18); g.stroke(); }
+    g.fillStyle = "rgb(92,78,66)"; g.beginPath(); g.moveTo(-s * 0.58, -s * 0.12); g.quadraticCurveTo(0, s * 0.02, s * 0.62, -s * 0.2); g.quadraticCurveTo(s * 0.4, s * 0.14, 0, s * 0.14); g.quadraticCurveTo(-s * 0.4, s * 0.14, -s * 0.58, -s * 0.12); g.fill(); g.restore();
+  }
+  /* ---- 丘：草の地（遠目用と、二人のまわりの近目用） ---- */
+  const hy = x => 0.00062 * x * x / (1 + Math.abs(x) / 900) + 2.2 * Math.sin(x / 47) * ss(60, 200, Math.abs(x)) + Math.sin(x / 15);   // 丘の上のりんかく
+  const GR = [[92, 128, 58], [112, 150, 66], [136, 170, 78], [164, 190, 92], [78, 112, 60]];
+  function blade(g, x, y, h, lean, w, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * 0.6 + lean * 0.3, y - h * 0.6, x + lean, y - h); g.quadraticCurveTo(x + w * 0.9 + lean * 0.3, y - h * 0.5, x + w, y); g.closePath(); g.fill(); }
+  function* turf(x0, x1, y1, den, n, h0, early) {
+    const top = 16, c = mk((x1 - x0) * den, (y1 + top) * den), g = c.getContext("2d"); g.scale(den, den); g.translate(-x0, top);
+    g.beginPath(); g.moveTo(x0, y1); for (let x = x0; x <= x1; x += 2) g.lineTo(x, hy(x)); g.lineTo(x1, y1); g.closePath();
+    const q = g.createLinearGradient(0, 0, 0, y1); q.addColorStop(0, "rgb(142,172,84)"); q.addColorStop(0.35, "rgb(112,148,68)"); q.addColorStop(1, "rgb(76,112,58)"); g.fillStyle = q; g.fill();
+    g.save(); g.clip();
+    for (let i = 0; i < 260; i++) { const x = rnd(x0, x1), y = hy(x) + rnd(0, y1), r = rnd(6, 34), q2 = g.createRadialGradient(x, y, 0, x, y, r), col = R() < 0.5 ? [190, 208, 112] : [58, 96, 60]; q2.addColorStop(0, rgb(col, 0.2)); q2.addColorStop(1, rgb(col, 0)); g.fillStyle = q2; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    if (x1 > 300) { const l = g.createLinearGradient(-420, -40, 460, 190); l.addColorStop(0, "rgba(246,240,150,0.3)"); l.addColorStop(0.42, "rgba(246,240,150,0.06)"); l.addColorStop(0.6, "rgba(34,84,70,0.06)"); l.addColorStop(1, "rgba(34,84,70,0.4)"); g.fillStyle = l; g.fillRect(x0, -top, x1 - x0, y1 + top); }
+    g.lineWidth = 5; g.strokeStyle = "rgba(240,238,160,0.3)"; g.beginPath(); for (let x = x0; x <= x1; x += 4) g.lineTo(x, hy(x) + 1.4); g.stroke(); g.restore();   // 尾根すじに、日があたる
+    if (early) early({ c, x0, top, den }); yield;
+    const L = []; for (let i = 0; i < n; i++) L.push([rnd(x0, x1), Math.pow(R(), 0.85)]); L.sort((a, b) => a[1] - b[1]);
+    let cnt = 0; for (const [x, u] of L) { if (++cnt % 260 === 0) yield; const y = hy(x) + u * (y1 + 4), h = h0 * rnd(0.5, 1.25) * (0.7 + 0.7 * u), k = fbm(x / 38, y / 20, 3); blade(g, x, y, h, rnd(-0.1, 0.55) * h, h * 0.075, rgb(mix(mix(GR[Math.floor(R() * 5)], [62, 96, 54], u * 0.45), k > 0.5 ? [206, 216, 120] : [60, 98, 62], Math.abs(k - 0.5) * 1.5), 0.85)); }
+    return { c, x0, top, den };
+  }
+  /* ---- たんぽぽ ---- */
+  function dandelion(g, x, y, h, s, lean, kind) {
+    g.strokeStyle = "rgb(138,158,84)"; g.lineWidth = 0.62 * s; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + lean * 0.3, y - h * 0.6, x + lean, y - h); g.stroke();
+    const cx = x + lean, cy = y - h;
+    if (kind) {   // わた毛
+      g.strokeStyle = "rgba(250,252,248,0.75)"; g.lineWidth = 0.16 * s; for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 2.3 * s * (0.75 + 0.25 * Math.sin(i * 5)); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke(); }
+      g.fillStyle = "rgba(252,253,250,0.4)"; g.beginPath(); g.arc(cx, cy, 2.2 * s, 0, 7); g.fill(); g.fillStyle = "rgb(150,138,96)"; g.beginPath(); g.arc(cx, cy, 0.55 * s, 0, 7); g.fill(); return;
+    }
+    for (const [n, r, col, o] of [[13, 2.4, "rgb(232,176,30)", 0], [11, 1.8, "rgb(246,202,44)", 0.2], [8, 1.1, "rgb(252,222,92)", 0.5]]) { g.fillStyle = col; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + o; g.beginPath(); g.ellipse(cx + Math.cos(a) * r * 0.55 * s, cy + Math.sin(a) * r * 0.36 * s, r * 0.5 * s, 0.34 * s, Math.atan2(Math.sin(a) * 0.65, Math.cos(a)), 0, 7); g.fill(); } }
+    g.fillStyle = "rgba(206,140,20,0.8)"; g.beginPath(); g.ellipse(cx, cy, 0.5 * s, 0.34 * s, 0, 0, 7); g.fill();
+  }
+  // 着物の布：織り目のむらと、柄
+  function cloth(base, dr) { const n = 256, c = mk(n, n), g = c.getContext("2d"); g.fillStyle = base; g.fillRect(0, 0, n, n); for (let i = 0; i < 5200; i++) { g.fillStyle = R() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.07)"; if (R() < 0.5) g.fillRect(R() * n, R() * n, rnd(2, 9), 1); else g.fillRect(R() * n, R() * n, 1, rnd(2, 9)); } dr(g, n); return c; }
+
+  /* ---- 下絵づくり ---- */
+  // 一度に作ると、開いたときに数秒止まる。仕事を細かく分けて、一こまに少しずつ進める。
+  // 地上の景色ができるまでは空だけを見せ、そろったら、そっと現れる。雲は、できしだいわいてくる。動画の書き出しのときは、先に全部作る。
+  const TODO = []; let job = null, LAST = 0;
+  function work(ms) {   // ms だけ進める。全部すんだら true
+    const t0 = performance.now();
+    do { if (!job) { if (!TODO.length) return true; job = TODO.shift()(); } if (job.next().done) job = null; } while (performance.now() - t0 < ms);
+    return !job && !TODO.length;
+  }
+  function build(live) {
+    A = { ok: 0, sm: [] };
+    const MC = {}, key = i => function* () { const c = yield* cumulus(CW, CH, MAIN, { sc: 0.9, base: 540, seed: 38, ph: i * 0.17, q: live ? 1 : 1.4, C: MC }); KEY[i] = { c, at: performance.now() }; };
+    TODO.push(
+      function* () { R = mulberry(19250102); A.land = yield* land(); },
+      function* () { R = mulberry(19250103); A.near = yield* turf(-150, 150, 74, 7, 4200, 8);
+        // 近目用の草地は、ふちをとかして遠目用につなぐ
+        const n = A.near, g = n.c.getContext("2d"), w = n.c.width, h = n.c.height; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "destination-in";
+        const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, "rgba(0,0,0,0)"); q.addColorStop(0.16, "#000"); q.addColorStop(0.84, "#000"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(0, 0, w, h);
+        const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0.75, "#000"); v.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = v; g.fillRect(0, 0, w, h); },
+      function* () { R = mulberry(19250104);
+        // 風にゆれる草（りんかくの上と、手前）と、たんぽぽ
+        A.bl = []; for (let i = 0; i < 620; i++) { const s = R() < 0.55, x = s ? rnd(-130, 130) : rnd(-580, 580); A.bl.push({ x, y: hy(x) + rnd(-0.4, 2.4), h: rnd(3.5, 10) * (s ? 1 : 1.25), w: rnd(0.28, 0.55), l: rnd(-0.1, 0.5), p: rnd(0, 6.28), c: rgb(mix(GR[1 + Math.floor(R() * 3)], [222, 226, 140], rnd(0, 0.45))) }); }
+        A.fr = []; for (let i = 0; i < 150; i++) { const x = rnd(-120, 120), u = Math.pow(R(), 0.6); A.fr.push({ x, y: hy(x) + 8 + 60 * u, h: rnd(8, 17) * (0.8 + 0.5 * u), w: rnd(0.4, 0.85), l: rnd(-0.1, 0.5), p: rnd(0, 6.28), c: rgb(mix(GR[Math.floor(R() * 4)], [196, 208, 112], rnd(0, 0.4))) }); } A.fr.sort((a, b) => a.y - b.y);
+        A.fl = []; for (let i = 0; i < 64; i++) { const near = i < 26, x = near ? rnd(-100, 100) : rnd(-500, 500), y = hy(x) + (near ? rnd(3, 46) : rnd(2, 150)); if (near && Math.abs(x) < 46 && y < 12) continue; A.fl.push({ x, y, h: rnd(5, 11), s: rnd(0.85, 1.2) * (near ? 1 : 1.25), p: rnd(0, 6.28), k: R() < 0.2 }); } A.fl.push({ x: CLOCK, y: hy(CLOCK) + 6, h: 13, s: 1.3, p: 1, k: true }); A.fl.sort((a, b) => a.y - b.y);
+        // 着物の布
+        A.kasuri = cloth("rgb(52,74,116)", (g, n) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const cx = x * 64 + 16 + (y % 2) * 32, cy = y * 64 + 32; for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(232,238,244,${0.5 + 0.35 * R()})`; g.fillRect(cx + rnd(-2, 2), cy - 10 + i * 3.1, 24 + rnd(-3, 4), 2); } g.fillStyle = "rgb(52,74,116)"; g.fillRect(cx + 9, cy - 4, 8, 7); } }); yield;
+        A.shima = cloth("rgb(112,116,112)", (g, n) => { for (let x = 0; x < n; x += 16) { g.fillStyle = "rgba(52,60,66,0.62)"; g.fillRect(x, 0, 5, n); g.fillStyle = "rgba(220,222,210,0.28)"; g.fillRect(x + 9, 0, 1.6, n); } }); },
+      function* () {   // 草の上をわたる風の、明るい帯（横につなぎ目なくくり返す）。海の光と、波うちぎわの点も
+        const w = 620, h = 270, c = mk(w, h), g = c.getContext("2d"), im = g.createImageData(w, h);
+        for (let j = 0; j < h; j++) { const v = Math.log(1 + j / 26) * 2.6, e = ss(0, 12, j) * (1 - 0.5 * ss(120, 260, j)); for (let i = 0; i < w; i++) { const u = i / w, N = x => fbm(x / 92 + v * 0.35, v * 1.7 + x / 260, 3), n = N(i) * (1 - u) + N(i - w) * u, p = (j * w + i) * 4; im.data[p] = 255; im.data[p + 1] = 252; im.data[p + 2] = 196; im.data[p + 3] = 190 * ss(0.4, 0.6, n) * e; } if (j % 60 === 59) yield; }
+        g.putImageData(im, 0, 0); A.wv = c;
+        A.gl = []; while (A.gl.length < 130) { const Z = 1 / (0.07 + 0.95 * Math.pow(R(), 1.2)), X = coast(Z) + 0.16 + 2.6 * R() * Math.sqrt(Z), x = VX + X * 300 / Z; if (x < LW - 6) A.gl.push([x, 300 / Z, rnd(0.3, 0.8), rnd(0, 6.28), rnd(1.3, 2.6)]); }
+        A.cs = []; for (let Z = 22; Z >= 0.7; Z *= 0.965) A.cs.push([VX + coast(Z) * 300 / Z, 300 / Z, Z]); },
+      function* () {   // 紙の目
+        const c = mk(512, 512), g = c.getContext("2d"), im = g.createImageData(512, 512), r = mulberry(5); for (let i = 0; i < 262144; i++) { const x = i & 511, y = i >> 9, v = 128 + (r() - 0.5) * 34 + (vn((x * 0.8 + y * 0.6) / 3, (y * 0.8 - x * 0.6) / 3) - 0.5) * 30; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; if (i % 65536 === 65535) yield; } g.putImageData(im, 0, 0); A.gr = c; },
+      function* () { A.ok = performance.now(); },   // ここまでで、地上の景色がそろう。雲は、できしだいわいてくる
+      key(0),
+      function* () {   // 遠くの小さな雲
+        for (const [w, h, K, o] of SM) { const c = yield* cumulus(w, h, K, { ...o, q: live ? 1 : 1.4 }); c.at = performance.now(); A.sm.push(c); } },
+      function* () {   // うす雲：刷けではいたような、高い所の筋
+        const w = 420, h = 216, k = 0.6, c = mk(w, h), g = c.getContext("2d"), im = g.createImageData(w, h);
+        for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) { const x = i / k, y = j / k, wv = 26 * vn(x / 150, 3.3), n = fbm((x + y * 0.8) / 210, (y - x * 0.16 + wv) / 17, 5), m = fbm(x / 190 + 5, y / 120, 3), a = ss(0.46, 0.8, n) * ss(0.36, 0.66, m) * ss(0, 60, y) * (1 - ss(290, 360, y)) * ss(0, 90, x) * (1 - ss(610, 700, x)), q = (j * w + i) * 4; im.data[q] = 252; im.data[q + 1] = 253; im.data[q + 2] = 252; im.data[q + 3] = 150 * a; } if (j % 40 === 39) yield; }
+        g.putImageData(im, 0, 0); c.at = performance.now(); A.ci = c; },
+      key(1), function* () { R = mulberry(19250105); yield* turf(-620, 620, 270, 2, 13000, 8, n => { A.far = n; }); }, ...Array.from({ length: NK - 2 }, (_, i) => key(i + 2)), function* () { for (const k in MC) delete MC[k]; }
+    );
+  }
+
+  /* ---- 二人 ---- */
+  const shape = (g, d, fill) => { g.fillStyle = fill; g.fill(new Path2D(d)); };
+  // 形の中だけに、柄と、日のかげ（左上が明るく右下が暗い）をのせる。返り値を呼ぶと、左上のふちの光と、右へ回りこむかげを入れて、切りぬきを終える
+  function dress(g, d, tex, ts, x0, x1, y0, y1, k = 1, pm, rim = k) {
+    const P = new Path2D(d); g.save(); g.clip(P); const pt = g.createPattern(tex, "repeat"); pt.setTransform(pm || new DOMMatrix().translate(x0, y0).scale(ts)); g.fillStyle = pt; g.fillRect(x0 - 12, y0 - 12, x1 - x0 + 24, y1 - y0 + 24);
+    const q = g.createLinearGradient(x0, y0, x1, y1 * 0.35 + y0 * 0.65); q.addColorStop(0, `rgba(255,246,214,${0.36 * k})`); q.addColorStop(0.3, "rgba(255,246,214,0.04)"); q.addColorStop(0.62, "rgba(20,28,60,0.1)"); q.addColorStop(1, `rgba(16,24,56,${0.5 * k})`); g.fillStyle = q; g.fillRect(x0 - 12, y0 - 12, x1 - x0 + 24, y1 - y0 + 24);
+    return () => { const e = g.createLinearGradient(x0, y0, x1, y0 * 0.8 + y1 * 0.2); e.addColorStop(0, `rgba(255,250,226,${0.85 * rim})`); e.addColorStop(0.36, "rgba(255,250,226,0)"); e.addColorStop(0.6, "rgba(12,18,44,0)"); e.addColorStop(1, `rgba(12,18,44,${0.55 * k})`); g.strokeStyle = e; g.lineWidth = 1.5; g.lineJoin = "round"; g.stroke(P); g.restore(); };
+  }
+  // 布のしわ：やわらかいかげと、日の側のきわの光
+  function fold(g, x0, y0, x1, y1, b, w, a) {
+    g.lineCap = "round"; const mx = (x0 + x1) / 2 + b * 0.4, my = (y0 + y1) / 2 + b;
+    for (const [k, o, c] of [[1, 0.2, "14,20,42"], [0.62, 0.12, "14,20,42"], [0.3, 0, "14,20,42"], [0.5, -0.62, "255,250,228"]]) { g.lineWidth = w * k; g.strokeStyle = `rgba(${c},${o < -0.5 ? a * 0.9 : a})`; g.beginPath(); g.moveTo(x0 + o * w, y0 + o * w); g.quadraticCurveTo(mx + o * w, my + o * w, x1 + o * w, y1 + o * w); g.stroke(); }
+  }
+  const SKIN = "rgb(226,178,142)", SKIN2 = "rgb(196,142,108)";
+
+  const ARM = s => `M${s * 15} -45 C${s * 22} -44 ${s * 27} -34 ${s * 30.5} -23 C${s * 32} -17 ${s * 31} -12.5 ${s * 28} -12 C${s * 24} -12 ${s * 22.5} -17 ${s * 20} -24 C${s * 17} -31 ${s * 14} -38 ${s * 15} -45 Z`;   // としよりの袖
+  function oldMan(g, t) {
+    // あぐらをかいて、少し背をまるめている。雲を見上げると頭がうしろへたおれる
+    const up = ss(10.4, 12.6, t) * (1 - 0.35 * ss(34, 39, t)), br = 0.35 * Math.sin(t * 1.35), side = 1.6 * ss(24.2, 25.4, t) * (1 - ss(27.4, 29, t)) + 1.3 * ss(6.9, 7.6, t) * (1 - ss(8.6, 9.6, t));   // side：呼ぶこどもの方を、ちらと見る
+    g.save(); g.scale(0.9, 1);
+    // 足（股引）
+    for (const s of [-1, 1]) { const q = g.createLinearGradient(s * 12, -14, s * 34, 2); q.addColorStop(0, s < 0 ? "rgb(70,78,92)" : "rgb(52,58,72)"); q.addColorStop(1, s < 0 ? "rgb(98,106,116)" : "rgb(40,46,60)"); shape(g, `M0 1 L${s * 22} 1.5 C${s * 36} 1.5 ${s * 39} -6 ${s * 33} -10.5 C${s * 27} -15 ${s * 14} -17 ${s * 4} -14 Z`, q); }
+    // 野良着
+    { const done = dress(g, `M-21 1 C-24 -10 -22.5 -24 -21 -33 C-20 -41 -14 ${-47 - br} -6 ${-49 - br} L6 ${-49 - br} C14 ${-47 - br} 20 -41 21 -33 C22.5 -24 24 -10 21 1 C10 4 -10 4 -21 1 Z`, A.shima, 0.1, -24, 24, -50, 4);
+      // まるい背の明るい所、手ぬぐいと袖のかげ
+      { const h = g.createRadialGradient(-8, -37, 1, -8, -37, 21); h.addColorStop(0, "rgba(255,250,224,0.3)"); h.addColorStop(1, "rgba(255,250,224,0)"); g.fillStyle = h; g.fillRect(-26, -52, 50, 40); }
+      for (const w of [7, 4.4, 2.4]) { g.strokeStyle = "rgba(12,18,40,0.1)"; g.lineWidth = w; g.lineJoin = "round"; for (const s of [-1, 1]) g.stroke(new Path2D(ARM(s))); g.beginPath(); g.moveTo(-9.4, -47.6 - br); g.quadraticCurveTo(0.8, -42.6 - br, 10.6, -47.6 - br); g.stroke(); }
+      g.strokeStyle = "rgba(30,34,44,0.36)"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(0, -48); g.quadraticCurveTo(0.6, -24, 0, 3); g.stroke();   // 背縫い
+      for (const f of [[-15.5, -32, -5.5, -24.5, 1.6, 2.2, 0.1], [16, -33, 6.5, -24.5, 1.6, 2.2, 0.1], [-19, -17, -7, -12.4, 2, 2, 0.1], [18.5, -18, 7, -12.8, 2, 2, 0.1], [-12, -13.4, 2, -11.6, 1.2, 1.5, 0.07]]) fold(g, ...f);
+      for (const f of [[-12, -7, -14, 1, 0, 1.6, 0.09], [-4.5, -6.4, -5.2, 2, 0, 1.4, 0.07], [5, -6.4, 6.2, 2, 0, 1.6, 0.09], [13, -7.4, 15.4, 1, 0, 1.6, 0.09]]) fold(g, ...f);
+      for (const w of [4.6, 2.8]) { g.strokeStyle = "rgba(10,14,32,0.16)"; g.lineWidth = w; g.beginPath(); g.moveTo(-22, -8.6); g.quadraticCurveTo(0, -4.6, 22, -8.6); g.stroke(); }   // 帯の下のかげ
+      done(); }
+    g.strokeStyle = "rgb(62,56,54)"; g.lineWidth = 2.1; g.beginPath(); g.moveTo(-21.8, -11); g.quadraticCurveTo(0, -7, 21.8, -11); g.stroke(); g.strokeStyle = "rgba(255,240,206,0.26)"; g.lineWidth = 0.45; g.beginPath(); g.moveTo(-21.6, -11.8); g.quadraticCurveTo(-6, -8.6, 8, -8.9); g.stroke();   // 細い帯
+    // 腕：ひざに手を置く
+    for (const s of [-1, 1]) { g.fillStyle = s < 0 ? SKIN : SKIN2; g.beginPath(); g.ellipse(s * 29.6, -10.6, 3.4, 2.6, 0, 0, 7); g.fill(); const done = dress(g, ARM(s), A.shima, 0.1, Math.min(s * 14, s * 32), Math.max(s * 14, s * 32), -46, -11, s < 0 ? 1 : 0.62); for (const f of s < 0 ? [[-28.5, -27, -21.5, -24.5, 1.2, 1.7, 0.1], [-30.5, -19, -23.5, -18, 1.2, 1.6, 0.1]] : [[21, -27, 28.5, -25.5, 1.2, 1.7, 0.1], [23, -19.5, 30.5, -18.4, 1.2, 1.6, 0.1]]) fold(g, ...f); done(); }
+    // 首と頭
+    { const q = g.createLinearGradient(-6, 0, 6, 0); q.addColorStop(0, SKIN); q.addColorStop(1, "rgb(178,126,96)"); g.fillStyle = q; g.fillRect(-5.4, -59, 10.8, 11); }
+    g.save(); g.translate(side * 0.9, -63.4 - br + 2.2 * up); g.rotate(side * 0.05); g.scale(1.24, 1.12);
+    for (const s of [-1, 1]) { g.fillStyle = s < 0 ? SKIN : SKIN2; g.beginPath(); g.ellipse(s * 10.4, 1.6 - up, 2, 3.1, s * 0.18, 0, 7); g.fill(); }
+    { const q = g.createRadialGradient(-4, -6, 1, 0, 0, 14); q.addColorStop(0, "rgb(246,212,180)"); q.addColorStop(0.5, "rgb(226,180,144)"); q.addColorStop(1, "rgb(186,132,100)"); g.fillStyle = q; g.beginPath(); g.ellipse(0, 0, 10.4, 11.2, 0, 0, 7); g.fill(); }
+    // 白い髪：短い髪が頭のうしろをおおい、てっぺんだけが薄い。見上げると、てっぺんがこちらへ回ってくる
+    { const yc = -9.4 + 5.2 * up, q = g.createRadialGradient(-4, -4, 1, 0, 0, 14); q.addColorStop(0, "rgb(250,249,244)"); q.addColorStop(0.55, "rgb(226,227,226)"); q.addColorStop(1, "rgb(170,176,188)");
+      shape(g, "M-10.5 2 C-11.6 -6 -7 -11.5 0 -11.5 C7 -11.5 11.6 -6 10.5 2 C9.8 5.6 7.4 7.8 5 8.2 C2 7.4 -2 7.4 -5 8.2 C-7.4 7.8 -9.8 5.6 -10.5 2 Z", q);
+      g.save(); g.clip(new Path2D("M-10.5 2 C-11.6 -6 -7 -11.5 0 -11.5 C7 -11.5 11.6 -6 10.5 2 C9.8 5.6 7.4 7.8 5 8.2 C2 7.4 -2 7.4 -5 8.2 C-7.4 7.8 -9.8 5.6 -10.5 2 Z")); g.lineCap = "round";
+      for (let i = 0; i < 420; i++) { const a = i * 2.39996, d = 3.2 + 18.5 * ((i * 37 % 420) / 420), x = Math.cos(a) * d, y = yc + Math.sin(a) * d * 0.95, l = 2.6 + (i * 7 % 5) * 0.35; g.strokeStyle = i % 3 ? "rgba(255,255,252,0.42)" : "rgba(128,136,152,0.22)"; g.lineWidth = 0.26; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 0.2) * l * 0.5, y + Math.sin(a + 0.2) * l * 0.5, x + Math.cos(a + 0.42) * l, y + Math.sin(a + 0.42) * l); g.stroke(); }
+      { const sh = g.createLinearGradient(0, 2, 0, 9); sh.addColorStop(0, "rgba(120,132,156,0)"); sh.addColorStop(1, "rgba(120,132,156,0.4)"); g.fillStyle = sh; g.fillRect(-12, 2, 24, 8); }
+      const p = g.createRadialGradient(-0.6, yc - 0.5, 0, 0, yc, 5.4); p.addColorStop(0, "rgba(240,202,168,0.95)"); p.addColorStop(0.55, "rgba(232,188,152,0.85)"); p.addColorStop(1, "rgba(232,188,152,0)"); g.fillStyle = p; g.beginPath(); g.ellipse(0, yc, 5.4, 4.2, 0, 0, 7); g.fill(); g.restore(); }
+    g.restore();
+    // 首の手ぬぐい
+    shape(g, `M-9.6 ${-49.4 - br} C-7 ${-53.6 - br} 7 ${-53.6 - br} 9.6 ${-49.4 - br} C8.6 ${-44.4 - br} -8.6 ${-44.4 - br} -9.6 ${-49.4 - br} Z`, (() => { const q = g.createLinearGradient(-9, 0, 10, 0); q.addColorStop(0, "rgb(255,253,244)"); q.addColorStop(0.5, "rgb(238,238,230)"); q.addColorStop(1, "rgb(194,198,206)"); return q; })());
+    g.strokeStyle = "rgba(74,104,150,0.85)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-8.6, -48 - br); g.quadraticCurveTo(0, -45 - br, 8.6, -48 - br); g.stroke(); g.strokeStyle = "rgba(90,100,120,0.35)"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-7, -51 - br); g.quadraticCurveTo(0, -48.6 - br, 7.4, -50.6 - br); g.stroke();
+    g.restore();
+  }
+  // こどもの腕 [肩からひじの角, ひじから手の角]（0 が真下、まわりは外へ）。しぐさのあいだを角度でうつす
+  const pose = (s, t) => {
+    const up0 = ss(22.5, 23.2, t), up1 = ss(22.62, 23.34, t), dn0 = ss(27.0, 28.0, t), dn1 = ss(26.9, 27.8, t);
+    let u = lerp(lerp(0.16, 1.5, up0), 0.16, dn0), f = lerp(lerp(0.1, 3.95, up1), 0.1, dn1);   // 呼ぶ：ひじを横へはり、手は口もとへ
+    if (s > 0) { const e = 1 - ss(51.5, 53, t), w0 = ss(39.6, 40.7, t) * e, w1 = ss(39.75, 40.85, t) * e; u = lerp(u, 2.25, w0) + w1 * 0.1 * Math.sin((t - 40) * 4.4 - 0.5); f = lerp(f, 2.62, w1) + w1 * 0.5 * Math.sin((t - 40) * 4.4); }   // 手をふる
+    return [u, f];
+  };
+  function child(g, t, wind) {
+    const up = ss(10.8, 12.8, t) * (1 - 0.3 * ss(34, 39, t)), call = ss(22.6, 23.3, t) * (1 - ss(27, 28, t)), toe = 2.2 * ss(23.2, 23.5, t) * (1 - ss(25.2, 25.8, t)) + 1.6 * ss(40, 41, t) * (1 - ss(51, 52.5, t));   // toe：呼ぶとき、手をふるときに、つま先で立つ
+    const sw = 0.7 * Math.sin(t * 0.9) * (1 - call), br = 0.25 * Math.sin(t * 1.9);
+    g.save();
+    // 足と草履
+    for (const s of [-1, 1]) {
+      g.fillStyle = "rgb(150,118,74)"; g.beginPath(); g.ellipse(s * 4.6, 0.6, 3.5, 1.5, 0, 0, 7); g.fill(); g.fillStyle = s < 0 ? SKIN : SKIN2; g.beginPath(); g.ellipse(s * 4.5, -1 - toe * 0.7, 2.5, 1.9, 0, 0, 7); g.fill();
+      g.strokeStyle = s < 0 ? SKIN : SKIN2; g.lineCap = "butt"; g.lineWidth = 4.1; g.beginPath(); g.moveTo(s * 4.4, -1.5 - toe * 0.7); g.lineTo(s * 4.6, -17 - toe); g.stroke(); g.strokeStyle = "rgba(128,74,52,0.26)"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(s * 4.4 + 1.4, -1.5 - toe * 0.7); g.lineTo(s * 4.6 + 1.4, -17 - toe); g.stroke();
+    }
+    g.translate(0, -toe); const hem = wind * 1.6 + sw * 0.5;
+    const bones = s => { const [u, f] = pose(s, t), S = [s * 8.6, -47 - br], U = lerp(12.5, 8.8, call), E = [S[0] + s * Math.sin(u) * U, S[1] + Math.cos(u) * U]; return [S, E, [E[0] + s * Math.sin(f) * 12, E[1] + Math.cos(f) * 12], f]; };
+    const bare = s => {   // 手と前腕。呼ぶとき、口もとの手は頭の向こうなので、先に描いて頭でかくす
+      const [, E, Q, f] = bones(s); g.strokeStyle = g.fillStyle = s < 0 ? SKIN : SKIN2; g.lineCap = "round"; g.lineWidth = 3.3; g.beginPath(); g.moveTo(...E); g.lineTo(...Q); g.stroke(); g.beginPath(); g.ellipse(Q[0] + s * Math.sin(f) * 1.2, Q[1] + Math.cos(f) * 1.2, 2.2, 2.5, -s * f, 0, 7); g.fill();
+    };
+    const sleeve = s => {   // 筒袖：肩からひじの少し先まで。袖口へ向かって、すこしひろがる。柄は腕と一緒に回る
+      const [S, E, Q] = bones(s), M = [lerp(E[0], Q[0], 0.42), lerp(E[1], Q[1], 0.42)], dir = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, d1 = dir(S, E), d2 = dir(E, M), dm = dir([0, 0], [d1[0] + d2[0], d1[1] + d2[1]]);
+      const at = (p, d, w, b = 0) => [p[0] - d[1] * w - d[0] * b, p[1] + d[0] * w - d[1] * b], box = X => [Math.min(...X.map(p => p[0])) - 1, Math.max(...X.map(p => p[0])) + 1, Math.min(...X.map(p => p[1])) - 1, Math.max(...X.map(p => p[1]))];
+      const wear = (d, X, o, dr) => { const an = Math.atan2(dr[1], dr[0]) * 180 / Math.PI - 90; return dress(g, d, A.kasuri, 0.085, ...box(X), s < 0 ? 1 : 0.72, new DOMMatrix().translate(o[0] - 5, o[1] - 6).rotate(an).scale(0.085), s < 0 ? 1 : 0.22); };
+      const cuff = () => { g.lineCap = "butt"; g.strokeStyle = s < 0 ? "rgb(206,74,62)" : "rgb(166,50,48)"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(...at(M, d2, -4.8)); g.lineTo(...at(M, d2, 4.8)); g.stroke(); };   // 袖口にのぞく紅
+      const a1 = at(S, d1, 3.9), b1 = at(S, d1, -3.9), a3 = at(M, d2, 4.9), b3 = at(M, d2, -4.9), cap = `M${b1} C${at(S, d1, -3.7, 3.4)} ${at(S, d1, 3.7, 3.4)} ${a1}`;
+      if (d1[0] * d2[0] + d1[1] * d2[1] > 0.2) {   // のびた腕：一つづきの袖
+        const a2 = at(E, dm, 4.6), b2 = at(E, dm, -4.6), done = wear(`${cap} Q${a2} ${a3} L${b3} Q${b2} ${b1} Z`, [a1, b1, a2, b2, a3, b3], S, d1);
+        fold(g, ...at(E, dm, 3.6, 0.8), ...at(E, dm, -2.4, -0.6), 0.8, 1.5, 0.12); fold(g, ...at(S, d1, 3.2, -4), ...at(S, d1, -1.4, -5.4), 0.6, 1.3, 0.09); done(); cuff();
+      } else {   // 折りまげた腕：前腕は向こう側。先に描いて、二の腕とひじをかぶせる
+        const e1 = at(E, d2, 4.3), e2 = at(E, d2, -4.3), p1 = at(E, d1, 4.5), p2 = at(E, d1, -4.5), k1 = at(E, d1, 4.5, -6), k2 = at(E, d1, -4.5, -6);
+        wear(`M${e1} L${a3} L${b3} L${e2} Z`, [e1, a3, b3, e2], E, d2)(); cuff();
+        const done = wear(`${cap} L${p1} C${k1} ${k2} ${p2} Z`, [a1, b1, p1, p2, k1, k2], S, d1); fold(g, ...at(E, d1, 3.4, 1.6), ...at(E, d1, -1.6, 0.4), 0.8, 1.4, 0.12); done();
+      }
+    };
+    bare(-1); bare(1);
+    // 着物
+    { const done = dress(g, `M-9.6 -48 C-5 -51 5 -51 9.6 -48 C11.4 -44 10.6 -37 10.4 -33 C11.4 -26 ${12.4 + hem} -18 ${12.8 + hem} -12.6 C${6 + hem} -11 ${-5 + hem} -11 ${-12 + hem * 0.8} -12.6 C-12 -18 -11.2 -26 -10.4 -33 C-10.6 -37 -11.4 -44 -9.6 -48 Z`, A.kasuri, 0.085, -13, 14, -50, -11);
+      { const h = g.createRadialGradient(-5, -44, 0.5, -5, -44, 11); h.addColorStop(0, "rgba(214,228,255,0.26)"); h.addColorStop(1, "rgba(214,228,255,0)"); g.fillStyle = h; g.fillRect(-14, -52, 26, 22); }
+      for (const w of [4, 2.2]) { g.strokeStyle = "rgba(8,12,34,0.16)"; g.lineWidth = w; g.beginPath(); g.moveTo(-5, -49.4); g.quadraticCurveTo(0.6, -46.2, 6, -49.4); g.stroke(); g.beginPath(); g.moveTo(-11, -29.4); g.quadraticCurveTo(0, -27.6, 11, -29.4); g.stroke(); }   // えりもとと、帯の下のかげ
+      for (const f of [[-7, -29, -8.6 + hem, -12.4, 0.4, 1.8, 0.1], [-2.6, -28, -3.4 + hem, -12, 0.3, 1.4, 0.08], [5.6, -29, 7 + hem, -12.4, 0.3, 1.7, 0.1], [-8, -41.5, -2.6, -39, 0.8, 1.4, 0.08], [8, -42, 3.2, -39, 0.8, 1.4, 0.08]]) fold(g, ...f);
+      g.strokeStyle = "rgba(16,24,54,0.4)"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(0, -49); g.lineTo(0, -38); g.moveTo(0.6, -30); g.quadraticCurveTo(1 + hem * 0.4, -20, 1.4 + hem, -11); g.stroke(); done(); }
+    g.strokeStyle = "rgb(236,230,216)"; g.lineWidth = 1.25; g.lineCap = "round"; g.beginPath(); g.moveTo(-4, -49.9); g.quadraticCurveTo(0, -47.9, 4, -49.9); g.stroke();   // 半襟
+    // 兵児帯：紅。結んだ輪と、たれ
+    { const q = g.createLinearGradient(-11, 0, 11, 0); q.addColorStop(0, "rgb(222,96,72)"); q.addColorStop(0.5, "rgb(198,62,52)"); q.addColorStop(1, "rgb(140,36,40)"); shape(g, "M-10.7 -38 C-4 -36.4 4 -36.4 10.7 -38 L10.6 -31 C4 -29.4 -4 -29.4 -10.6 -31 Z", q); g.strokeStyle = "rgba(110,18,26,0.3)"; g.lineWidth = 0.5; for (const y of [-36, -33.6]) { g.beginPath(); g.moveTo(-10.4, y); g.quadraticCurveTo(0, y + 1.7, 10.4, y); g.stroke(); }
+      sleeve(-1); sleeve(1);   // 袖は、帯のはしより手前。結びめは、その上
+      const ta = wind * 2.2; shape(g, `M-1 -33 C-3.6 -27 ${-5 + ta} -22 ${-4.6 + ta} -18 L${-0.6 + ta} -18.8 C${-0.8 + ta} -24 0.4 -29 1 -33 Z`, "rgb(206,72,58)"); shape(g, `M-0.6 -33 C2.4 -28 ${4 + ta} -24 ${4.8 + ta} -20.4 L${1.4 + ta * 0.9} -19.6 C1.4 -24 0 -29 -1 -33 Z`, "rgb(170,48,46)");
+      shape(g, "M0 -34 C-4 -39.6 -10 -39 -9.4 -34.6 C-9 -31 -4 -31 0 -34 Z", (() => { const q = g.createLinearGradient(-8, -39, -3, -31); q.addColorStop(0, "rgb(244,128,98)"); q.addColorStop(0.5, "rgb(218,84,66)"); q.addColorStop(1, "rgb(168,46,46)"); return q; })()); shape(g, "M0 -34 C4 -39.2 9.6 -38.4 9 -34 C8.6 -30.6 4 -31 0 -34 Z", (() => { const q = g.createLinearGradient(1, -39, 8, -31); q.addColorStop(0, "rgb(224,92,72)"); q.addColorStop(0.5, "rgb(188,56,52)"); q.addColorStop(1, "rgb(138,34,42)"); return q; })()); g.strokeStyle = "rgba(96,20,28,0.5)"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-1, -34); g.lineTo(-6.6, -35.6); g.moveTo(1, -34); g.lineTo(6.4, -35); g.stroke(); g.fillStyle = "rgb(188,54,48)"; g.beginPath(); g.ellipse(0, -34, 2, 2.4, 0, 0, 7); g.fill(); }
+    // 首と頭：おかっぱ。見上げると頭がうしろへたおれ、うなじがかくれる
+    g.fillStyle = SKIN2; g.fillRect(-3, -54, 6, 5.4);
+    g.save(); const nod = ss(8.7, 9.3, t) * (1 - ss(10.2, 11.0, t)); g.translate(sw * 0.3 - 1.5 * nod, -61.5 - br + 1.8 * up - 0.8 * call); g.rotate(0.02 * sw - 0.13 * nod);
+    for (const s of [-1, 1]) { g.fillStyle = s < 0 ? SKIN : SKIN2; g.beginPath(); g.ellipse(s * 10.2, 1.8, 1.5, 2.4, 0, 0, 7); g.fill(); }
+    { const q = g.createRadialGradient(-4, -5, 1, 0, 0, 15); q.addColorStop(0, "rgb(86,80,84)"); q.addColorStop(0.45, "rgb(46,42,48)"); q.addColorStop(1, "rgb(24,22,30)"); const yb = 7.4 + 1.2 * up, w = wind * 0.9;
+      const HR = `M-10.6 ${yb - 1} C-12.4 -2 -9.6 -12 0 -12 C9.6 -12 12.4 -2 ${10.8 + w} ${yb - 1} C${6 + w} ${yb + 1.6} ${-5 + w * 0.5} ${yb + 1.6} -10.6 ${yb - 1} Z`; shape(g, HR, q); g.save(); g.clip(new Path2D(HR));   // 毛すじは、髪の形の中だけに
+      g.lineCap = "round"; for (let i = 0; i < 90; i++) { const a = -1.36 + i / 89 * 2.72, x1 = Math.sin(a) * 10.9, k = (i * 37 % 11) / 11; g.strokeStyle = k > 0.45 ? `rgba(146,142,156,${(0.05 + 0.1 * k * (i < 42 ? 1 : 0.5)).toFixed(3)})` : "rgba(8,8,14,0.15)"; g.lineWidth = 0.2 + 0.16 * k; g.beginPath(); g.moveTo(Math.sin(a) * 2, -11 + Math.abs(a)); g.quadraticCurveTo(x1 * 1.04, -7, x1 + w * (i / 89), yb - 0.6 + 1.2 * Math.cos(a) + 0.4 * k); g.stroke(); }
+      for (let i = 0; i < 46; i++) { const a = -1.2 + i / 45 * 1.75, k = (i * 29 % 13) / 13, xa = Math.sin(a) * 8.2, xb = Math.sin(a) * 9.5, ya = -6.4 + 1.6 * a * a - 0.5 * k, e = Math.sin((i + 0.5) / 46 * Math.PI); g.strokeStyle = `rgba(214,212,228,${(0.34 * e * (0.6 + 0.4 * k)).toFixed(3)})`; g.lineWidth = 0.42; g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, ya + 2 + 1.1 * k); g.stroke(); }
+      { const e = g.createLinearGradient(-11, -9, 2, 0); e.addColorStop(0, "rgba(206,216,236,0.75)"); e.addColorStop(0.5, "rgba(206,216,236,0.12)"); e.addColorStop(1, "rgba(206,216,236,0)"); g.strokeStyle = e; g.lineWidth = 1.1; g.stroke(new Path2D(HR)); } g.restore(); }
+    g.restore(); g.restore();
+  }
+  // わきに置いた麦わら帽子
+  function hat(g) {
+    g.save(); g.translate(-58, 9); g.rotate(-0.06); g.fillStyle = "rgba(30,52,40,0.35)"; g.beginPath(); g.ellipse(5, 2, 17, 3.6, 0, 0, 7); g.fill();
+    const q = g.createLinearGradient(-15, 0, 15, 0); q.addColorStop(0, "rgb(240,214,146)"); q.addColorStop(1, "rgb(184,146,82)"); g.fillStyle = q; g.beginPath(); g.ellipse(0, 0, 15, 4.2, 0, 0, 7); g.fill(); shape(g, "M-7.6 -0.6 C-7.6 -9 -5 -10.6 0 -10.6 C5 -10.6 7.6 -9 7.6 -0.6 C4 1 -4 1 -7.6 -0.6 Z", q);
+    g.strokeStyle = "rgba(128,96,48,0.5)"; g.lineWidth = 0.35; for (let i = 1; i < 5; i++) { g.beginPath(); g.ellipse(0, 0, 15 - i * 1.6, 4.2 - i * 0.45, 0, 0.1, 3.04); g.stroke(); g.beginPath(); g.moveTo(-7.2, -1.4 - i * 1.6); g.quadraticCurveTo(0, 0.4 - i * 1.6, 7.2, -1.4 - i * 1.6); g.stroke(); }
+    g.strokeStyle = "rgb(58,62,84)"; g.lineWidth = 1.7; g.beginPath(); g.moveTo(-7.6, -1.9); g.quadraticCurveTo(0, 0.1, 7.6, -1.9); g.stroke(); g.restore();
+  }
+
+  /* ---- 風にのる綿毛：こどものわきの綿毛の玉から、空へ ---- */
+  //   毛は一本ずつ、すきまを空けて開く。面でぬると日傘に、皿の形にすると魚に見えた
+  function fluff(g, x, y, s, a, rot) {
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.globalAlpha = a; g.lineCap = "round";
+    g.strokeStyle = "rgba(240,238,220,0.95)"; g.lineWidth = 0.055; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(0.1, 0.7, 0.03, 1.36); g.stroke(); g.fillStyle = "rgb(126,100,64)"; g.beginPath(); g.ellipse(0.02, 1.53, 0.06, 0.21, 0.08, 0, 7); g.fill();
+    g.strokeStyle = "rgba(255,255,255,0.96)"; g.lineWidth = 0.05; g.beginPath(); const tip = [];
+    for (let i = 0; i < 12; i++) { const an = (i / 5.5 - 1) * 1.5 + 0.05 * Math.sin(i * 3.7), l = (i % 2 ? 1.04 : 0.86) + 0.07 * Math.sin(i * 5.3), X = Math.sin(an) * l, Y = -(0.1 + 0.74 * Math.cos(an)) * l; tip.push([X, Y, an]); g.moveTo(0, 0); g.quadraticCurveTo(X * 0.34, Y * 0.62, X, Y); } g.stroke();
+    g.lineWidth = 0.034; g.strokeStyle = "rgba(255,255,255,0.8)"; g.beginPath(); for (const [X, Y, an] of tip) for (const [u, e] of [[0.8, 0.12], [0.97, 0.1]]) for (const k of [-1, 1]) { const px = lerp(X * 0.34, X, u), py = lerp(Y * 0.62, Y, u), b = an + k * 0.5; g.moveTo(px, py); g.lineTo(px + Math.sin(b) * e, py - Math.cos(b) * e); } g.stroke();
+    g.restore();
+  }
+  // 綿毛の玉の場所（丘の上の x）と、とぶ時 [出る時, とぶ長さ, 動く x, y, はじめの大きさ, 終わりの大きさ]
+  const CLOCK = 70, FLY = [[1.4, 10, 118, -330, 10.5, 8], [4.4, 11, 92, -400, 10.5, 7], [10.6, 10, 130, -300, 9, 6], [15.4, 10.5, 112, -330, 8, 5.5]].map(f => { const t = f[0], y = hy(CLOCK) + 6 - 13; return [...f, CLOCK * KM_CAM.z(t) + KM_CAM.x(t), y * KM_CAM.z(t) + KM_CAM.y(t)]; });
+
+  /* ---- 一こま ---- */
+  function render(g, S2, t, rt) {
+    const live = rt !== t;   // 動画の書き出しのときは rt と t が同じ
+    if (!A) build(live);
+    { const n = performance.now(), dt = LAST ? n - LAST : 0; LAST = n; work(live ? (A.ci ? clamp(dt * 0.3, 5, 40) : clamp(dt * 0.7, A.ok ? 12 : 26, 250)) : Infinity); }   // こま数の少ない環境では、一こまの分をふやす
+    const born = c => live ? ss(0, 1100, performance.now() - c.at) : 1;
+    const z = KM_CAM.z(t), fx = KM_CAM.x(t), fy = KM_CAM.y(t), hzY = KM_CAM.hz(t), zb = KM_CAM.zb(t);
+    const cw = KM_CLD.w(t), cx = KM_CLD.x(t) + 3 * Math.sin(t * 0.21), cy = KM_CLD.y(t), ws = tt => 0.5 + 0.32 * Math.sin(tt * 0.83) + 0.2 * Math.sin(tt * 1.9 + 1), wind = ws(t);
+    g.setTransform(S2, 0, 0, S2, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none"; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    // 空：上ほど青く、水平線へ向かって白く霞む
+    { const q = g.createLinearGradient(0, hzY - 900, 0, hzY); q.addColorStop(0, "rgb(96,158,204)"); q.addColorStop(0.35, "rgb(128,182,216)"); q.addColorStop(0.7, "rgb(172,210,226)"); q.addColorStop(0.93, "rgb(212,228,230)"); q.addColorStop(1, "rgb(226,232,226)"); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+    if (!A.ok) return;
+    if (A.ci) { const o = (hzY - 690) * 0.75, b = born(A.ci); g.globalAlpha = 0.8 * b; g.drawImage(A.ci, -120 - t * 0.5, o - 60, 840, 430); g.globalAlpha = 0.5 * b; g.save(); g.scale(-1, 1); g.drawImage(A.ci, -640 + t * 0.4, o - 400, 800, 420); g.restore(); g.globalAlpha = 1; }
+    // 水平線の近くの、遠い小さな雲
+    for (const [k, x, up, w, v, a] of [[1, 400, 92, 150, 0.5, 0.85], [2, 60, 74, 120, 0.4, 0.75], [3, 300, 48, 90, 0.3, 0.65], [4, 500, 44, 74, 0.3, 0.6], [0, 180, 150, 130, 0.6, 0.7]]) { const c = A.sm[k]; if (!c) continue; const ww = w * zb, wh = ww * c.height / c.width; g.globalAlpha = a * born(c) * (1 - 0.85 * ss(KM_T.end + 3, KM_T.end + 6, t) * ss(40, 70, up)); g.drawImage(c, W / 2 + (x - W / 2) * zb - ww / 2 - v * t, hzY - up * zb - wh, ww, wh); } g.globalAlpha = 1;
+    // 雲（遠景より先に描く。終わりには、底が北の山の向こうへかくれる）
+    if (KEY[0]) { const hh = cw * CH / CW; g.globalAlpha = (1 - 0.16 * ss(38, 50, t)) * born(KEY[0]); g.drawImage(mainCloud(t, live), cx - cw / 2, cy - hh * 0.5, cw, hh); g.globalAlpha = 1; }
+    // 遠景
+    const L = A.land, lx = W / 2 - VX * zb + 4; g.drawImage(L.c, lx, hzY - L.up * zb, LW * zb, (LH + L.up) * zb);
+    g.save(); g.translate(lx, hzY); g.scale(zb, zb);
+    { const O = Z => 0.085 + 0.03 * Math.sin(t * 0.55 + Z * 1.1) + 0.01 * Math.sin(Z * 17), B = Z => 0.007 + 0.005 * Math.sin(t * 0.55 + Z * 1.1 + 1.2); g.fillStyle = "rgba(240,249,248,0.62)"; g.beginPath(); A.cs.forEach(([x, d, Z], i) => i ? g.lineTo(x + O(Z) * d, d) : g.moveTo(x + O(Z) * d, d)); for (let i = A.cs.length - 1; i >= 0; i--) { const [x, d, Z] = A.cs[i]; g.lineTo(x + (O(Z) + 2 * B(Z)) * d, d); } g.closePath(); g.fill(); }   // よせては返す波
+    g.fillStyle = "#fff"; for (const [x, d, s, p, w] of A.gl) { const a = Math.pow(Math.max(0, Math.sin(t * w * 0.6 + p)), 5); if (a < 0.03) continue; g.globalAlpha = 0.9 * a; g.beginPath(); g.ellipse(x, d, s * (0.8 + d * 0.009), 0.22 + d * 0.0016, 0, 0, 7); g.fill(); } g.globalAlpha = 1; g.restore();   // 日にちらちら光るさざ波
+    for (const [X, Z, p] of BOATS) boat(g, lx + (VX + (X - 0.006 * t) * 300 / Z) * zb, hzY + 300 / Z * zb + 0.3 * Math.sin(t * 0.9 + p), 23 / Z * zb, t, p);
+    // 野をすべっていく雲の影
+    { const a = ss(33.5, 37, t) * (1 - 0.9 * ss(40, 47, t)); if (a > 0.01) {
+      const Z = KM_SHZ(t), px = lx + (VX - 150 / Z) * zb, py = hzY + 300 / Z * zb, rw = 250 / Z * zb, rh = 40 / Z * zb * (1 + 2 / Z); g.save(); g.globalCompositeOperation = "multiply";
+      for (const [dx, dy, s] of [[0, 0, 1], [0.5, 0.2, 0.7], [-0.55, -0.12, 0.65]]) { g.save(); g.translate(px + dx * rw, py + dy * rh); g.scale(rw * s, rh * s); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(134,156,186,${(0.36 * a).toFixed(3)})`); q.addColorStop(0.6, `rgba(134,156,186,${(0.27 * a).toFixed(3)})`); q.addColorStop(1, "rgba(134,156,186,0)"); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); } g.restore(); } }
+    // 丘
+    g.setTransform(S2 * z, 0, 0, S2 * z, S2 * fx, S2 * fy);
+    const T = (n, a) => { g.globalAlpha = a; g.drawImage(n.c, n.x0, -n.top, n.c.width / n.den, n.c.height / n.den); g.globalAlpha = 1; };
+    const sway = (b, k = 1) => b.h * (b.l + 0.3 * k * ws(t - b.x * 0.012) + 0.09 * Math.sin(t * 2.6 + b.p));
+    for (const b of A.bl) { if (Math.abs(b.x) * z > 420 + 60 * z) continue; blade(g, b.x, b.y + 1.5, b.h, sway(b), b.w, b.c); }
+    if (A.far) T(A.far, 1); if (z > 1) T(A.near, ss(1.0, 1.5, z));
+    // 風が、草の上を明るい帯になってわたっていく
+    { g.save(); g.beginPath(); g.moveTo(-620, 270); for (let x = -620; x <= 620; x += 10) g.lineTo(x, hy(x) + 0.5); g.lineTo(620, 270); g.closePath(); g.clip(); g.globalCompositeOperation = "soft-light"; g.globalAlpha = 0.8; const o = (t * 24) % 620; for (let i = -2; i < 2; i++) { const x = i * 620 + o; if ((x + 620) * z + fx > 0 && x * z + fx < W) g.drawImage(A.wv, x, -2, 620, 270); } g.restore(); }
+    const flw = f => dandelion(g, f.x, f.y, f.h, f.s, f.h * (0.12 + 0.22 * ws(t - f.x * 0.012) + 0.05 * Math.sin(t * 2.2 + f.p)), f.k);
+    A.fl.forEach(f => { if (f.y <= 14) flw(f); });
+    // 二人の影：右下へ、短く
+    for (const [x, w, h] of [[-12, 44, 8], [47, 24, 4.5]]) { g.save(); g.translate(x + 6, 5); g.scale(w, h); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, "rgba(24,52,44,0.5)"); q.addColorStop(0.55, "rgba(24,52,44,0.34)"); q.addColorStop(1, "rgba(24,52,44,0)"); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }
+    g.save(); g.translate(-22, 3); oldMan(g, t); g.restore(); hat(g);
+    g.save(); g.translate(34, 3); child(g, t, wind - 0.4); g.restore();
+    // 手前の草とたんぽぽ
+    if (z > 0.9) { g.globalAlpha = ss(0.9, 1.3, z); for (const b of A.fr) blade(g, b.x, b.y, b.h, sway(b, 1.1), b.w, b.c); g.globalAlpha = 1; }
+    for (const b of A.bl) if (Math.abs(b.x) < 62 && b.p < 4) blade(g, b.x, b.y + 5.5, b.h * 0.7, sway(b) * 0.7, b.w, b.c);
+    A.fl.forEach(f => { if (f.y > 14) flw(f); });
+    g.setTransform(S2, 0, 0, S2, 0, 0);
+    for (const [t0, L, dx, dy, s0, s1, x, y] of FLY) { const u = (t - t0) / L; if (u <= 0 || u >= 1) continue; const e = u * (0.55 + 0.45 * u) * (1.9 - 0.9 * u); fluff(g, x + dx * (0.3 * u + 0.7 * u * u) + 9 * Math.sin(t * 0.8 + t0) * u, y + dy * e + 6 * Math.sin(t * 1.1 + t0 * 2) * ss(0, 0.3, u), lerp(s0, s1, u), ss(0, 0.05, u) * (1 - ss(0.8, 1, u)), 0.3 + 0.24 * Math.sin(t * 0.9 + t0)); }
+    // 雲の影が、丘をこえていく（ゆうゆうと）
+    { const p = (t - 27.2) / 8.4; if (p > 0 && p < 1) {
+      const k = 0.34 * ss(0, 0.16, p) * (1 - ss(0.84, 1, p)), q = g.createLinearGradient(0, 0, W, 0), e = lerp(-0.5, 1.5, p);
+      for (let i = 0; i <= 10; i++) { const u = i / 10; q.addColorStop(u, `rgba(70,98,140,${(k * ss(e - 0.75, e - 0.35, u) * (1 - ss(e + 0.1, e + 0.5, u))).toFixed(3)})`); }
+      g.save(); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) g.lineTo(x, fy + z * hy((x - fx) / z)); g.lineTo(W, H); g.closePath(); g.clip(); g.globalCompositeOperation = "multiply"; g.fillStyle = q; g.fillRect(0, 0, W, H); g.restore(); } }
+    // 日のあたたかみと、紙の目
+    g.save(); g.globalCompositeOperation = "soft-light"; { const q = g.createRadialGradient(40, hzY - 760, 40, 40, hzY - 760, 1050); q.addColorStop(0, "rgba(255,240,196,0.55)"); q.addColorStop(1, "rgba(255,240,196,0)"); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+    g.globalCompositeOperation = "overlay"; g.globalAlpha = 0.3; g.setTransform(1, 0, 0, 1, 0, 0); { const pt = g.createPattern(A.gr, "repeat"); pt.setTransform(new DOMMatrix().scale(S2 / 2)); g.fillStyle = pt; g.fillRect(0, 0, g.canvas.width, g.canvas.height); } g.restore();
+    // 終わり：空の上の方が少し白み、さいごに光の中へ
+    g.setTransform(S2, 0, 0, S2, 0, 0);
+    { const e = ss(KM_T.end + 4.4, KM_T.end + 6.4, t), e2 = ss(KM_T.dur - 1.4, KM_T.dur, t);
+      if (e > 0) { const q = g.createLinearGradient(0, 0, 0, 560); q.addColorStop(0, `rgba(240,246,244,${(0.42 * e).toFixed(3)})`); q.addColorStop(1, "rgba(240,246,244,0)"); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+      if (e2 > 0) { g.fillStyle = `rgba(244,246,240,${(0.9 * e2).toFixed(3)})`; g.fillRect(0, 0, W, H); } }
+    if (live) { const a = 1 - ss(0, 700, performance.now() - A.ok); if (a > 0) { g.fillStyle = `rgba(188,216,228,${a.toFixed(3)})`; g.fillRect(0, 0, W, H); } }   // 下絵がそろったら、そっと現れる
+  }
+  return { render };
+})();
+
+/* ===================== 楽譜：雲 ===================== */
+// 春の風と、ひばり。ゆっくりした爪弾き（ニ長調、一拍 0.82 秒）の上で、土の笛が「おうい」と呼ぶ。
+// 呼ぶ声は四度上がる二つの音。「ゆうゆうと」のあとで、低くやわらかい音が雲の返事のように鳴る。終わりに、同じ呼ぶ声がもう一度、遠く小さく。
+const KM_GAIN = 2.4;
+const KumoScore = {
+  master: [[0, KM_GAIN], [KM_T.dur - 4, KM_GAIN], [KM_T.dur - 0.1, 0.0001]],
+  setup(E) {
+    E.makeBus("pl", { send: 0.34, lp: [[0, 3000]] }); E.makeBus("wh", { send: 0.5 }); E.makeBus("far", { send: 1.1, lp: [[0, 1500]] });
+    E.makeBus("str", { send: 0.5, lp: [[0, 1700]] }); E.makeBus("air", { send: 0.12 }); E.makeBus("bird", { send: 0.4 });
+  },
+  sustain(E, off) {
+    E.ambience(E.T0, [[0, 0], [1.5, 0.8], [16, 0.5], [22, 0.45], [28, 0.95], [35, 0.7], [46, 0.9], [KM_T.dur - 1, 0.4], [KM_T.dur, 0]], E.bus.air, 560, 0.1, 0.07);
+    E.hiss(E.T0, [[0, 0], [1.5, 0.9], [12, 0.5], [18, 0.1], [27, 0.3], [33, 0.2], [46, 0.12], [KM_T.dur, 0]], E.bus.air, 3000, 0.03, 0.13);
+  },
+  build(E) {
+    const ev = [], add = (t, f) => ev.push({ t, f }), b = E.bus, r = mulberry(8), BT = 0.82;
+    // 土の笛：まるい音。息がまじり、はじめに少しすくい上げる
+    const ocarina = (w, m, dur, v, bus, from = m - 0.5) => {
+      const c = E.ctx, f = mf(m), end = w + dur + 0.25, g = c.createGain(), o = E.osc("sine", f, w, end), o2 = E.osc("triangle", f, w, end), g2 = c.createGain(), lfo = E.osc("sine", 4.9, w, end), lg = c.createGain();
+      for (const x of [o, o2]) { x.frequency.setValueAtTime(mf(from), w); x.frequency.exponentialRampToValueAtTime(f, w + 0.11); }
+      lg.gain.setValueAtTime(0, w); lg.gain.linearRampToValueAtTime(f * 0.006, w + Math.min(dur, 0.7)); lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+      const pk = 0.085 * v; g2.gain.value = 0.16; o.connect(g); o2.connect(g2); g2.connect(g); g.gain.setValueAtTime(0, w); g.gain.linearRampToValueAtTime(pk, w + 0.07); g.gain.linearRampToValueAtTime(pk * 0.8, w + Math.max(0.08, dur - 0.1)); g.gain.linearRampToValueAtTime(0, w + dur + 0.16); g.connect(bus);
+      const n = E.src(E.white, w, Math.min(1.9, dur + 0.1)), bp = c.createBiquadFilter(), ng = c.createGain(); bp.type = "bandpass"; bp.frequency.value = f * 2; bp.Q.value = 2; ng.gain.setValueAtTime(0, w); ng.gain.linearRampToValueAtTime(0.016 * v, w + 0.04); ng.gain.linearRampToValueAtTime(0.003 * v, w + 0.25); ng.gain.linearRampToValueAtTime(0, w + Math.max(0.3, Math.min(1.8, dur))); n.connect(bp); bp.connect(ng); ng.connect(bus);
+    };
+    // 爪弾き：一小節四拍、低い音と、上の三つ
+    const bar = (t0, c, v) => [[0, 0, 1], [1, 2, 0.6], [1.5, 1, 0.42], [2, 3, 0.7], [3, 2, 0.55], [3.5, 1, 0.38]].forEach(([q, k, a]) => { const vv = 0.8 * v * a * (0.9 + 0.2 * r()); add(t0 + q * BT + 0.012 * r(), w => E.pluck(w, c[k], vv, b.pl, 0.7, true, k === 0 ? -0.15 : 0.12 * (k - 1))); });
+    [[50, 57, 62, 66], [55, 59, 62, 67], [50, 57, 62, 66], [52, 57, 61, 67], [47, 54, 62, 66]].forEach((c, i) => bar(1.6 + i * 4 * BT, c, 0.8));
+    [45, 57, 64, 67].forEach((m, k) => add(18.2 + k * 0.12, w => E.pluck(w, m, 0.28, b.pl, 0.8, true, -0.1 + 0.1 * k)));   // 空だけの間は、一つ鳴らして待つ
+    [[50, 57, 62, 66], [47, 54, 62, 66], [55, 59, 62, 67], [45, 57, 61, 64], [50, 57, 62, 66], [55, 59, 62, 69]].forEach((c, i) => bar(26.6 + i * 4 * BT, c, 0.85));
+    // はじめの詩のふし。「うつとりと雲を」で弦がひろがる
+    add(10.6, w => E.strings(w, w + 5.6, [50, 57, 62, 66, 69], 2.6, b.str, 0.75, 2.6));
+    [[4.9, 69, 0.7], [5.7, 66, 1.3], [8.2, 64, 0.7], [9.0, 62, 1.5], [11.5, 66, 0.7], [12.3, 69, 0.75], [13.1, 71, 0.75], [13.95, 74, 2.3]].forEach(([t, m, d]) => add(t, w => ocarina(w, m, d, 0.62, b.wh)));
+    // 「おうい」：ラからレへ。声がとどくのを待って「雲よ」
+    const call = (t0, v, bus) => { add(t0, w => ocarina(w, 69, 0.5, 0.8 * v, bus, 67)); add(t0 + 0.5, w => ocarina(w, 74, 1.5, v, bus, 70)); };
+    call(23.4, 1.15, b.wh); call(24.55, 0.34, b.far);
+    [[25.7, 71, 0.5], [26.3, 69, 1.1]].forEach(([t, m, d]) => add(t, w => ocarina(w, m, d, 0.8, b.wh)));
+    // 雲の返事：低く、やわらかく
+    add(28.2, w => E.strings(w, w + 5.6, [43, 50, 59, 62], 2.4, b.str, 0.7, 2.4)); add(29.9, w => ocarina(w, 57, 1.1, 0.52, b.far, 56)); add(31.0, w => ocarina(w, 62, 2.4, 0.56, b.far, 59));
+    // 「どこまでゆくんだ」「ずつと」：見晴らしがひらける
+    for (const [t, d, n, v, rl] of [[35.6, 3.0, [45, 57, 61, 64, 69], 0.7, 1.6], [39.0, 3.6, [50, 57, 62, 66, 74], 1.2, 2.0], [42.8, 3.4, [43, 55, 59, 62, 71], 0.75, 2.4], [46.8, 4.6, [50, 57, 62, 66, 69], 0.65, 3.4]]) add(t, w => E.strings(w, w + d, n, 1.6, b.str, v, rl));
+    [[36.0, 69, 0.5], [36.5, 71, 0.5], [37.0, 69, 1.2], [39.4, 74, 1.1], [40.6, 73, 0.55], [41.2, 71, 0.55], [41.8, 69, 1.0], [42.9, 66, 1.9]].forEach(([t, m, d]) => add(t, w => ocarina(w, m, d, 0.66, b.wh)));
+    // 終わり：遠くから、もう一度呼ぶ声
+    call(47.2, 0.62, b.far); call(48.5, 0.2, b.far); [50, 57, 62, 66, 74].forEach((m, k) => add(50.4 + k * 0.16, w => E.pluck(w, m, 0.4, b.pl, 0.9, true, -0.2 + 0.1 * k)));
+    // ひばり：高くこまかくさえずる
+    const lark = (t0, n, v) => { let t = t0; for (let i = 0; i < n; i++) { const f = 2900 + 1500 * r(), up = r() < 0.5 ? 1.22 : 0.82, d = 0.045 + 0.05 * r(), vv = v * (0.5 + 0.5 * r()); add(t, w => { const c = E.ctx, o = E.osc("sine", f, w, w + d + 0.02), g = c.createGain(); o.frequency.setValueAtTime(f, w); o.frequency.exponentialRampToValueAtTime(f * up, w + d); E.env(g, w, 0.042 * vv, 0.008, d); o.connect(g); g.connect(b.bird); }); t += d + 0.015 + 0.05 * r() + (r() < 0.12 ? 0.22 : 0); } };
+    lark(0.7, 26, 0.9); lark(6.3, 22, 0.6); lark(16.2, 24, 0.5); lark(44.4, 20, 0.45); lark(51.6, 22, 0.4);
+    return ev;
+  }
+};
+
+/* ===================== 演目：雲 ===================== */
+{
+  const T = KM_T, r2 = x => +x.toFixed(2);
+  POEMS.kumo = {
+    id: "kumo", title: "雲", titleInk: true, author: "山村暮鳥", year: "1925", dur: T.dur, fs: 30, reveal: "mora",
+    turn: { t: r2(T.lines[6].t), label: "おうい雲よ" },
+    meta: `山村暮鳥　1925 年　詩集『雲』（イデア書院）の「雲」と「おなじく」　上演 ${Math.floor(T.dur / 60)}:${String(Math.round(T.dur % 60)).padStart(2, "0")}`,
+    aria: "雲の映像。春の丘の上で、としよりとこどもがうしろ姿で雲を見上げる。雲は海ぎわの野をこえて、北の山の向こうへ小さくなる",
+    lines: T.lines.map(l => ({ t: r2(l.t), g: l.g, html: l.html, units: l.units, times: l.times, gap: l.j === 5 || l.j === 6 })),
+    groups: [{ out: [17.4, 18.4], tone: "ink" }, { out: [21.9, 22.7], tone: "ink" }, { out: [r2(T.end + 2.2), r2(T.end + 3.4)], tone: "ink" }],
+    groupPos: { top: "7%", right: "7%" },
+    titleFade: [3.0, 3.8], credit: [r2(T.end + 6.0), r2(T.end + 7.2)], creditInk: true,
+    creditHTML: "山村暮鳥「雲」「おなじく」<small>詩集『雲』（イデア書院）による<br>映像と音楽は、この詩のためにコードで作りました</small>",
+    cues: [
+      ["文字", "詩集『雲』で続いている二編、「雲」と「おなじく」を、一つの上演につなげました。「おなじく」は、前と同じ題という意味です。本文と「磐城平」のふりがなは、初版に合わせました。"],
+      ["映像", "春の丘の上に、としよりとこどもがうしろ姿でいます。「うつとりと雲を」で二人が見上げると、雲が画面いっぱいになります。「おうい」でこどもが両手を口にあてて呼び、「ゆうゆうと」で雲の影が丘をすべっていきます。「どこまでゆくんだ」で目の高さが上がり、海ぎわの野と北の山が見え、雲はその向こうへ小さくなります。"],
+      ["音楽", "ゆっくりした爪弾きの上で、土の笛が「おうい」と呼びます。四度上がる二つの音です。「ゆうゆうと」のあとに、低くやわらかい音が、雲の返事のように鳴ります。終わりに、同じ呼ぶ声がもう一度、遠くで鳴ります。"]
+    ],
+    reading: [],
+    rights: "作者の山村暮鳥は 1924 年に亡くなり、作品は日本でも米国でも著作権の保護期間が終わっています。本文は詩集『雲』（イデア書院、1925 年 1 月 1 日発行。国立国会図書館所蔵）によります。",
+    scene: KumoScene, score: KumoScore
+  };
+}
 
 /* ===================== 演目のデータ ===================== */
-const PROGRAMS = [{ id: "take" }, { id: "karamatsu" }, { id: "tairyo" }, { id: "shura" }, { id: "iroha" }, { id: "dotei" }, ];
+const PROGRAMS = [{ id: "take" }, { id: "karamatsu" }, { id: "tairyo" }, { id: "shura" }, { id: "iroha" }, { id: "dotei" }, { id: "kumo" }, ];
 
 /* ===================== 上演の進行 ===================== */
 const $ = id => document.getElementById(id);
@@ -4104,7 +4761,7 @@ function frame() {
 }
 
 resize();
-load(POEMS[location.hash.slice(1)] ? location.hash.slice(1) : "dotei");
+load(POEMS[location.hash.slice(1)] ? location.hash.slice(1) : "kumo");
 requestAnimationFrame(frame);
 
 // 確かめ用：指定の秒の絵を出す（音は鳴らさない）
